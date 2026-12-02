@@ -83,12 +83,12 @@ function filmEmbed(url) {
 }
 
 // Inhalte aus dem CMS — werden beim Start geladen (siehe Boot)
-let CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, ALL_PROJECTS;
+let CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, ALL_PROJECTS, IMPRINT_ADDRESS;
 
 async function loadContent() {
   const res = await fetch("api/data.php", { cache: "no-store" });
   if (!res.ok) throw new Error(`Inhalte nicht geladen (${res.status})`);
-  ({ CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES } = await res.json());
+  ({ CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, IMPRINT_ADDRESS } = await res.json());
   SOCIAL ??= [];
   IMAGES ??= {};
   ABOUT ??= {};
@@ -386,6 +386,14 @@ function initLoopHover() {
 }
 
 /* ── Zeig mal: alle Arbeiten, filterbar nach Disziplin ───────── */
+/* ── Impressum und Datenschutz: Adresse und E-Mail aus den Inhalten (wie render.php) ── */
+function buildLegal() {
+  if (PAGE !== "legal") return;
+  const address = (IMPRINT_ADDRESS || "").trim() || "St.Gallen, Schweiz";
+  $$("[data-imprint-address]").forEach((el) => (el.innerHTML = esc(address).replace(/\n/g, "<br />")));
+  if (CONTACT_EMAIL) $$("[data-contact-email]").forEach((a) => { a.href = `mailto:${CONTACT_EMAIL}`; a.textContent = CONTACT_EMAIL; });
+}
+
 function buildWorks() {
   if (PAGE !== "works") return;
   const grid = $("[data-works]");
@@ -896,7 +904,7 @@ function intro() {
   const countEl = $("[data-count]");
   const hashTarget = location.hash.length > 1 ? $(location.hash) : null;
   // Erster Besuch direkt auf einer Unterseite: etwas kürzerer Loader
-  const fast = !!SUB || PAGE === "works";
+  const fast = !!SUB || PAGE === "works" || PAGE === "legal";
   const D = fast ? 0.9 : 2.4;
 
   if (reduced || !hasGsap) {
@@ -982,6 +990,7 @@ Promise.all([loadContent(), document.fonts.ready]).then(() => {
   buildNames();
   buildSlider();
   buildWorks();
+  buildLegal();
   buildDisciplines();
   buildAbout();
   buildSocial();

@@ -24,7 +24,7 @@
 
   # Seiten mit fertigem Inhalt für Crawler ohne JavaScript (render.php, Parameter wie ?p= bleiben)
   RewriteRule ^(index\.html)?$ render.php?page=index [QSA,L]
-  RewriteRule ^(arbeiten|disziplin|projekt)\.html$ render.php?page=$1 [QSA,L]
+  RewriteRule ^(arbeiten|disziplin|projekt|impressum|datenschutz)\.html$ render.php?page=$1 [QSA,L]
 </IfModule>
 
 # Interne Dateien sind nie von aussen abrufbar: .htaccess, .user.ini, README, Workflow-Dateien

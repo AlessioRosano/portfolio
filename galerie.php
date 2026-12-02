@@ -273,6 +273,6 @@ header('Referrer-Policy: same-origin');
 <?php endif; ?>
   </main>
 
-  <footer class="mono"><span>© <?= date('Y') ?> Alessio Rosano</span><a href="index.html">Website ↗</a></footer>
+  <footer class="mono"><span>© <?= date('Y') ?> Alessio Rosano · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></span><a href="index.html">Website ↗</a></footer>
 </body>
 </html>

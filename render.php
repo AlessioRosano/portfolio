@@ -9,7 +9,8 @@
 
 require __DIR__ . '/api/seo.php';
 
-const PAGES = ['index' => 'index.html', 'arbeiten' => 'arbeiten.html', 'disziplin' => 'disziplin.html', 'projekt' => 'projekt.html'];
+const PAGES = ['index' => 'index.html', 'arbeiten' => 'arbeiten.html', 'disziplin' => 'disziplin.html', 'projekt' => 'projekt.html',
+    'impressum' => 'impressum.html', 'datenschutz' => 'datenschutz.html'];
 
 $page = $_GET['page'] ?? 'index';
 $file = __DIR__ . '/' . (PAGES[$page] ?? 'index.html');
@@ -93,9 +94,19 @@ function renderPage(string $page, string $html): string
         ]) . ($docs ? '<div><dt>' . (count($docs) > 1 ? 'PDFs' : 'PDF') . "</dt><dd>$docLinks</dd></div>" : '') . '</dl>';
     }
 
+    // Impressum und Datenschutz: Adresse und E-Mail aus dem CMS (Tab «Allgemein»)
+    if ($page === 'impressum' || $page === 'datenschutz') {
+        $address = trim((string) ($data['IMPRINT_ADDRESS'] ?? '')) ?: 'St.Gallen, Schweiz';
+        $fill['<span data-imprint-address>St.Gallen, Schweiz</span>'] = '<span data-imprint-address>' . nl2br(h($address), false) . '</span>';
+        if (!empty($data['CONTACT_EMAIL'])) {
+            $mail = h($data['CONTACT_EMAIL']);
+            $html = (string) preg_replace('#<a href="mailto:[^"]*" data-contact-email>[^<]*</a>#', "<a href=\"mailto:$mail\" data-contact-email>$mail</a>", $html);
+        }
+    }
+
     foreach ($fill as $marker => $content) $html = str_replace($marker, $content, $html);
     if ($meta) $html = setMeta($html, $meta);
-    return str_replace('</head>', '  ' . jsonLd($graph) . "\n</head>", $html);
+    return $graph ? str_replace('</head>', '  ' . jsonLd($graph) . "\n</head>", $html) : $html;
 }
 
 /* ── Bausteine ───────────────────────────────────────────────── */

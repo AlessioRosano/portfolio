@@ -191,6 +191,7 @@ function cleanData(array $d): array
 
     return [
         'CONTACT_EMAIL' => $email, 'NAME' => $text($d['NAME'] ?? '', 120), 'CATS' => $cats,
+        'IMPRINT_ADDRESS' => $text($d['IMPRINT_ADDRESS'] ?? '', 300),   // Postadresse fürs Impressum (leer = «St.Gallen, Schweiz»)
         'DISCIPLINES' => $disciplines, 'PROJECTS' => $projects, 'SOCIAL' => $social, 'ABOUT' => $about,
         'VERSION' => (int) ($d['VERSION'] ?? 0),   // Stand der automatischen Umstellungen
     ];

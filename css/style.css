@@ -672,6 +672,17 @@ body.menu-open .nav__logo text { fill: var(--bx); }
 .grid-overlay .wrap { height: 100%; padding: 0 var(--pad); display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(8px, 1vw, 16px); }
 .grid-overlay i { background: color-mix(in srgb, var(--bx) 7%, transparent); border-inline: 1px solid color-mix(in srgb, var(--bx) 18%, transparent); }
 
+/* ── Impressum und Datenschutz: ruhige Textseite ─────────────── */
+.legal { display: grid; gap: clamp(28px, 3.5vw, 48px); padding-top: 0; }
+.legal__block { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr); gap: 12px clamp(24px, 4vw, 72px); padding-top: clamp(20px, 2.5vw, 32px); border-top: 1.5px solid var(--bx-15); max-width: 1180px; }
+.legal__block h2 { margin: 0; font-size: clamp(20px, 1.8vw, 28px); font-weight: var(--w-head); letter-spacing: var(--track-head); line-height: 1.15; }
+.legal__block p { margin: 0 0 0.8em; max-width: 62ch; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.5; grid-column: 2; }
+.legal__block p:last-child { margin-bottom: 0; }
+.legal__block a { text-decoration: underline; text-underline-offset: 0.15em; }
+.legal__block a:hover { opacity: 0.6; }
+.footer__legal a:hover { opacity: 0.6; }
+@media (max-width: 760px) { .legal__block { grid-template-columns: 1fr; } .legal__block p { grid-column: 1; } }
+
 /* ── Projektseite ────────────────────────────────────────────── */
 .hero--project { padding-bottom: clamp(32px, 4vw, 64px); }
 .pcover { margin: 0; padding: 0 var(--pad); }

@@ -42,6 +42,7 @@ const usesOf = (p, src) => Object.keys(IMAGE_USES).filter((u) => p[u] === src);
 
 function normalize(d) {
   d.SOCIAL ??= [];
+  d.IMPRINT_ADDRESS ??= "";
   d.ABOUT = { statement: "", portrait: "", caption: "", specs: [], status: "", ...d.ABOUT };
   d.PROJECTS = d.PROJECTS.map(({ video, ...p }) => ({
     ...blankProject(), ...p,
@@ -631,7 +632,10 @@ function renderGeneral() {
       <div class="form">
         <label class="field field--4"><span class="mono">Kontakt-E-Mail</span>
           <input type="email" data-g="CONTACT_EMAIL" value="${esc(state.CONTACT_EMAIL)}" />
-          <small>Hier landen die Anfragen aus dem Kontaktformular.</small></label>
+          <small>Hier landen die Anfragen aus dem Kontaktformular. Steht auch im Impressum.</small></label>
+        <label class="field field--4"><span class="mono">Adresse fürs Impressum</span>
+          <textarea data-g="IMPRINT_ADDRESS" rows="3" placeholder="Strasse Nr.&#10;PLZ Ort&#10;Schweiz">${esc(state.IMPRINT_ADDRESS)}</textarea>
+          <small>Erscheint im Impressum und in der Datenschutzerklärung. Leer = «St.Gallen, Schweiz». In der Schweiz ist für Angebote im Internet eine vollständige Postadresse üblich.</small></label>
       </div>
     </div>
     <div class="card">
@@ -1035,7 +1039,7 @@ $("[data-disciplines]").addEventListener("input", (e) => {
 
 $("[data-general]").addEventListener("input", (e) => {
   const { g, si, sk } = e.target.dataset;
-  if (g) state[g] = e.target.value.trim();
+  if (g) state[g] = e.target.tagName === "TEXTAREA" ? e.target.value : e.target.value.trim();   // Zeilenumbrüche behalten
   else if (si !== undefined) state.SOCIAL[+si][sk] = e.target.value.trim();
   else return;
   markDirty();
