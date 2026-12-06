@@ -404,14 +404,14 @@ function playInView(items) {
 function initLoopHover() {
   document.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "mouse") return;
-    const c = e.target.closest?.(".card[data-loop]");
+    const c = e.target.closest?.(".card[data-loop], .svc[data-loop]");
     if (!c || c.contains(e.relatedTarget)) return;
     c.classList.add("is-playing");
     loopVideo(c).play().catch(() => {});
   });
   document.addEventListener("pointerout", (e) => {
     if (e.pointerType !== "mouse") return;
-    const c = e.target.closest?.(".card[data-loop]");
+    const c = e.target.closest?.(".card[data-loop], .svc[data-loop]");
     if (!c || c.contains(e.relatedTarget)) return;
     c.classList.remove("is-playing");
     $("video", c)?.pause();
@@ -570,13 +570,25 @@ function buildSocial() {
 }
 
 /* ── Disziplinen (Startseite) ────────────────────────────────── */
+// Bild hinter einer Disziplin: das erste Projekt mit eigener «Vorschau Startseite», sonst das erste Projekt
+// der Disziplin mit seinem Keyvisual bzw. der Vorschau für «Zeig mal» (beide im Querformat)
+function disciplineCover(ps) {
+  const p = ps.find((q) => q.previewHome && q.images?.includes(q.previewHome)) || ps[0];
+  if (!p) return null;
+  return { p, role: ["previewHome", "keyvisual", "previewWorks"].find((r) => p[r] && p.images?.includes(p[r])) };
+}
+
 function buildDisciplines() {
   const list = $("[data-services]");
   if (!list) return;
   list.innerHTML = DISCIPLINES.map((d) => {
     const ps = PROJECTS.filter((p) => p.cat === d.cat);
+    // Am Desktop füllt beim Überfahren ein Bild aus der Disziplin die ganze Zeile (am Handy nicht geladen, siehe CSS)
+    const c = disciplineCover(ps);
+    const bg = c ? `<div class="svc__bg" aria-hidden="true"><div class="media${mediaClass(c.p)}">${media(c.p, 1600, 600, "100vw", { role: c.role })}</div></div>` : "";
     return `
-      <a class="svc" href="${disciplineUrl(d.cat)}" data-cursor="Öffnen">
+      <a class="svc" href="${disciplineUrl(d.cat)}" data-cursor="Öffnen"${c ? loopAttr(c.p, c.role) : ""}>
+        ${bg}
         <div class="svc__head">
           <h3>${esc(CATS[d.cat])}</h3>
           <span class="serif svc__count">${countText(ps.length)}</span>
@@ -586,7 +598,6 @@ function buildDisciplines() {
           <div class="svc__content">
             <p>${esc(d.lead)}</p>
             <div class="tags small">${d.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
-            <div class="svc__thumbs">${ps.slice(0, 2).map((p) => `<div class="media${mediaClass(p)}">${media(p, 400, 500, "120px", { role: "previewHome" })}</div>`).join("")}</div>
           </div>
         </div></div>
       </a>`;
@@ -724,13 +735,28 @@ function buildProject() {
   // Galerie: Querformat = ganze Breite, Hochformat = halbe Breite, zwei nebeneinander
   // (im CMS pro Bild wählbar; ältere Projekte ohne Wahl: jedes dritte Bild breit).
   // Von zwei Hochformaten nebeneinander rutscht das rechte etwas tiefer: ein ruhiger Rhythmus statt starrer Reihen.
-  let half = 0;
-  $("[data-p-gallery]").innerHTML = gallery.map((src, n) => {
-      const wide = Array.isArray(p.wide) ? p.wide.includes(src) : n % 3 === 0;
+  const isWide = (src, n) => (Array.isArray(p.wide) ? p.wide.includes(src) : n % 3 === 0);
+  const galleryHTML = (list, from) => {
+    let half = 0;
+    return list.map((src, j) => {
+      const n = from + j;
+      const wide = isWide(src, n);
       half = wide ? 0 : half + 1;
       const cls = `${wide ? " is-wide" : ""}${half % 2 === 0 && half ? " is-offset" : ""}${full.has(src) ? " is-full" : ""}`;
       return `<figure class="pgallery__item${cls}"><div class="media${mediaClass(p)}">${mediaItem(src, `${p.title}, Bild ${n + 1}`, wide ? "(max-width: 760px) 100vw, 66vw" : "(max-width: 760px) 100vw, 33vw", { play: true })}</div></figure>`;
     }).join("");
+  };
+  // Einmal pro Projekt ein Bild über die ganze Breite, ohne Rand: das erste breite Querformat nach dem ersten Bild.
+  // Es trennt die Galerie in zwei Teile, der zweite läuft ohne Steckbrief daneben auf derselben Linie weiter.
+  const landscape = (src) => { const v = IMAGES[src]; return !v || v.w > v.h * 1.2; };
+  const b = gallery.findIndex((src, n) => n > 0 && isWide(src, n) && !full.has(src) && landscape(src));
+  const breakEl = $("[data-p-break]");
+  breakEl.hidden = b < 0;
+  breakEl.innerHTML = b < 0 ? "" : `<div class="media${mediaClass(p)}">${mediaItem(gallery[b], `${p.title}, Bild ${b + 1}`, "100vw", { play: true })}</div>`;
+  $("[data-p-gallery]").innerHTML = galleryHTML(b < 0 ? gallery : gallery.slice(0, b), 0);
+  const rest = b < 0 ? [] : gallery.slice(b + 1);
+  $("[data-p-more]").hidden = !rest.length;
+  $("[data-p-gallery-more]").innerHTML = galleryHTML(rest, b + 1);
 
   // Nächstes Projekt: innerhalb der Disziplin, sonst das nächste insgesamt
   const next = siblings.length > 1 ? siblings[(k + 1) % siblings.length] : PROJECTS[(i + 1) % PROJECTS.length];
@@ -807,6 +833,15 @@ function initScroll() {
       scale: 1, ease: "none",
       scrollTrigger: { trigger: ".pcover", start: "top bottom", end: "bottom top", scrub: true },
     });
+  }
+
+  // Projektseite: Das grosse Bild beginnt auf der Breite des Rasters und wächst beim Scrollen bis an den Bildschirmrand
+  const pbreak = $(".pbreak:not([hidden])");
+  if (pbreak) {
+    const pad = parseFloat(getComputedStyle($(".pbody")).paddingLeft) || 24;   // Seitenrand = Abstand des Rasters zum Rand
+    const trig = { trigger: pbreak, start: "top bottom", end: "top 20%", scrub: true };
+    gsap.fromTo(pbreak, { clipPath: `inset(0px ${pad}px)` }, { clipPath: "inset(0px 0px)", ease: "none", scrollTrigger: trig });
+    gsap.fromTo($(".media > *", pbreak), { scale: 1.15 }, { scale: 1, ease: "none", scrollTrigger: { ...trig, end: "bottom top" } });
   }
 
   // Über-mich-Text: Wort für Wort beim Scrollen

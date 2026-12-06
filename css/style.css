@@ -479,10 +479,18 @@ body.menu-open .nav__logo text { fill: var(--bx); }
 }
 .svc__content > p { grid-column: 1 / span 5; }
 .svc__content > .tags { grid-column: 6 / span 4; }
-.svc__content > .svc__thumbs { grid-column: 10 / -1; justify-self: end; }
 .svc__content p { margin: 0; max-width: 38ch; font-size: clamp(16px, 1.25vw, 22px); line-height: 1.3; font-weight: 500; }
-.svc__thumbs { display: flex; gap: 8px; }
-.svc__thumbs .media { width: clamp(72px, 7vw, 120px); aspect-ratio: 4 / 5; border-radius: 6px; }
+/* Bild der Disziplin: liegt über der Farbfläche, reicht bis an den Bildschirmrand und wird beim Überfahren von unten aufgedeckt */
+.svc__bg { position: absolute; inset: 0 calc(var(--pad) * -1); z-index: -1; overflow: hidden; clip-path: inset(100% 0 0 0); transition: clip-path 0.7s var(--ease); }
+.svc__bg .media { position: absolute; inset: 0; border-radius: 0; }
+.svc__bg img, .svc__bg video, .svc__bg svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 1.4s var(--ease-out); }
+/* Abdunkeln links stärker: dort steht der Text */
+.svc__bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, black 55%, transparent), color-mix(in srgb, black 20%, transparent) 70%); }
+@media (hover: hover) {
+  .svc:hover .svc__bg, .svc:focus-visible .svc__bg { clip-path: inset(0 0 0 0); }
+  .svc:hover .svc__bg img, .svc:hover .svc__bg video, .svc:hover .svc__bg svg { transform: scale(1); }
+}
+@media (hover: none) { .svc__bg { display: none; } }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
 .tags span { padding: 7px 12px; border-radius: 999px; background: var(--bx-08); transition: background 0.5s, color 0.5s; }
 
@@ -825,6 +833,14 @@ html.vt-in body.is-loading .hero__name, html.vt-in body.is-loading .hero__meta, 
 .pgallery__item.is-wide .media { aspect-ratio: 3 / 2; }
 .pgallery__item img, .pgallery__item video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pgallery:empty { display: none; }
+
+/* Ein Bild über die ganze Breite: startet auf der Breite des Rasters und wächst beim Scrollen bis an den Rand (main.js) */
+.pbreak { margin: 0; }
+.pbreak .media { width: 100%; aspect-ratio: 16 / 9; max-height: 100vh; border-radius: 0; }
+.pbreak img, .pbreak video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pbody--more { padding-top: clamp(56px, 7vw, 120px); }
+.pbreak[hidden], .pbody--more[hidden] { display: none; }
+@media (max-width: 760px) { .pbreak .media { aspect-ratio: 4 / 3; } }
 @media (max-width: 760px) {
   .pgallery { grid-template-columns: 1fr; }
   .pgallery__item.is-offset { margin-top: 0; }

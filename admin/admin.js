@@ -429,7 +429,7 @@ function renderEditor() {
         ${slot("keyvisual", "Keyvisual", hasFilm ? "Zuoberst auf der Projektseite. Wird nicht gezeigt, solange ein Film eingetragen ist." : "Gross zuoberst auf der Projektseite, vor dem Text.", "Kein Keyvisual")}
         ${slot("previewWorks", "Vorschau «Zeig mal»", "Raster auf «Zeig mal» · Querformat 4:3")}
         ${slot("previewDiscipline", "Vorschau Disziplin", `Disziplin-Seite · hier im ${discFormat}`)}
-        ${slot("previewHome", "Vorschau Startseite", `Hover bei «Was» · Hochformat 4:5${pos < 2 ? "" : " · nur die ersten zwei Projekte der Disziplin erscheinen dort, dieses gerade nicht"}`)}
+        ${slot("previewHome", "Vorschau Startseite", "Hover bei «Was»: füllt die ganze Zeile · breites Querformat · es zählt das erste Projekt der Disziplin, das hier ein Bild hat")}
       </div>`) : ""}
 
     ${section("Film, Spiel, Link & PDFs", "Alles optional.", `
