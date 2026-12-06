@@ -706,10 +706,26 @@ body.menu-open .nav__logo text { fill: var(--bx); }
 .footer__legal { display: flex; justify-content: space-between; opacity: 0.6; }
 
 /* ── Seitenübergang ──────────────────────────────────────────── */
+/* Browser ohne View Transitions: weisser Vorhang (main.js → navigate) */
 .cover {
   position: fixed; inset: 0; z-index: 101; pointer-events: none;
   background: var(--white); opacity: 0;
 }
+
+/* Mit View Transitions: Die Seiten blenden ineinander, die Navigation bleibt stehen, und das angeklickte
+   Vorschaubild (pmedia, gesetzt in main.js) wächst ins Keyvisual der Projektseite. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+.nav { view-transition-name: nav; }
+html.vt-in .pcover .media { view-transition-name: pmedia; }
+::view-transition-group(pmedia) { animation-duration: 0.9s; animation-timing-function: var(--ease); }
+::view-transition-old(pmedia), ::view-transition-new(pmedia) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-old(pmedia) { animation-duration: 0.45s; }
+::view-transition-new(pmedia) { animation-duration: 0.6s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; animation-timing-function: var(--ease-out); }
+/* Ankunft mit Übergang: kein Loader-Vorhang; Titel und Zeilen warten, bis main.js sie aufbaut */
+html.vt-in .loader { display: none; }
+html.vt-in body.is-loading .hero__name, html.vt-in body.is-loading .hero__meta, html.vt-in body.is-loading .hero__crumb { visibility: hidden; }
 
 /* ── Cursor ──────────────────────────────────────────────────── */
 .cursor {

@@ -21,3 +21,10 @@
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = hex;
 })();
+
+// Seitenübergang (View Transitions): kommt die Seite mit einem Übergang, entfällt der Vorhang des Loaders,
+// damit das angeklickte Bild sichtbar ins Keyvisual wachsen kann. Muss vor dem ersten Zeichnen feststehen,
+// darum hier im <head> und nicht in main.js.
+addEventListener("pagereveal", function (e) {
+  if (e.viewTransition) document.documentElement.classList.add("vt-in");
+});

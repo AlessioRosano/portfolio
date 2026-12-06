@@ -86,6 +86,7 @@ function renderPage(string $page, string $html): string
         $graph[] = breadcrumbSchema([['Start', ''], [$label, disciplinePath($p['cat'])], [$title, projectPath($p)]]);
         $html = setHeading($html, 'Projekt', $title);
         $fill['<p class="reveal-up" data-p-role></p>'] = '<p class="reveal-up" data-p-role>' . h($p['role'] ?? '') . '</p>';
+        if ($cover = coverFigure($p)) $fill['<figure class="pcover" data-p-cover hidden></figure>'] = $cover;
         $fill['<p class="pinfo__desc" data-p-desc></p>'] = '<p class="pinfo__desc" data-p-desc>' . linkify((string) ($p['desc'] ?? '')) . '</p>';
         $docs = array_filter((array) ($p['docs'] ?? []), fn ($d) => !empty($d['src']));
         $docLinks = implode('<br />', array_map(fn ($d) => '<a href="' . h($d['src']) . '" target="_blank" rel="noopener">' . h($d['title'] ?: 'PDF ansehen') . ' ↗</a>', $docs));
@@ -121,6 +122,32 @@ function projectLinks(array $data, array $list): string
 {
     return implode('', array_map(fn ($p) => '<a href="' . h(projectPath($p)) . '"><h3>' . h($p['title'] ?? '') . '</h3><p>'
         . h(implode(', ', array_filter([$data['CATS'][$p['cat']] ?? '', (string) ($p['year'] ?? ''), (string) ($p['role'] ?? '')]))) . '</p></a>', $list));
+}
+
+// Keyvisual der Projektseite schon im HTML: Beim Seitenübergang wächst das angeklickte Vorschaubild
+// direkt in dieses Bild hinein, darum muss es im allerersten Bild der Seite stehen (js/main.js kommt später).
+// Gleiche Regeln wie buildProject() in js/main.js; das Script bleibt massgebend und blendet bei Bedarf um.
+function coverFigure(array $p): string
+{
+    $images = array_values(array_filter((array) ($p['images'] ?? []), 'is_string'));
+    $films = array_filter(is_array($p['videos'] ?? null) ? $p['videos'] : [$p['video'] ?? ''],
+        fn ($u) => is_string($u) && preg_match('#^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|vimeo\.com)/#i', $u));
+    $game = preg_match('#^spiele/[a-z0-9-]+/$#', (string) ($p['game'] ?? ''));
+    $keyvisual = in_array($p['keyvisual'] ?? '', $images, true) ? $p['keyvisual'] : '';
+    $roles = [$images[0] ?? '', $p['previewWorks'] ?? '', $p['previewDiscipline'] ?? '', $p['previewHome'] ?? '', $keyvisual];
+    $gallery = array_diff($images, $roles);
+    if ($films || $game || (!$keyvisual && $gallery)) return '';
+    $src = $keyvisual ?: ($images[0] ?? (string) ($p['filmThumb'] ?? ''));
+    if ($src === '') return '';   // ohne Bild zeichnet main.js eine Platzhalter-Grafik
+
+    $still = stillOf($src);
+    $v = str_starts_with($still, 'content/img/') ? (readJson(STORAGE . '/variants.json')[basename($still)] ?? null) : null;
+    $srcset = is_array($v) && !empty($v['sizes'])
+        ? ' srcset="' . h(implode(', ', array_map(fn ($w) => variantFile($still, (int) $w) . " {$w}w", $v['sizes']))) . '" sizes="100vw" width="' . (int) $v['w'] . '" height="' . (int) $v['h'] . '"'
+        : '';
+    $full = in_array($src, (array) ($p['full'] ?? []), true) ? ' is-full' : '';
+    return '<figure class="pcover' . $full . '" data-p-cover data-src="' . h($src) . '"><div class="media is-photo"><img src="' . h($still) . '"'
+        . $srcset . ' alt="' . h($p['title'] ?? '') . '" fetchpriority="high" decoding="async" /></div></figure>';
 }
 
 function specs(array $rows): string

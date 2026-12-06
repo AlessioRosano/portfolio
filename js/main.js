@@ -180,11 +180,37 @@ const SMALL_MQ = matchMedia("(max-width: 640px)");
 /* ── Seitenübergang ──────────────────────────────────────────── */
 const cover = $(".cover");
 
-function navigate(url) {
+// Browser mit Übergängen zwischen Seiten (View Transitions, siehe @view-transition in style.css)
+const VT = "onpagereveal" in window && CSS.supports("view-transition-name: a");
+
+// Das Bild, das beim Wechsel ins Keyvisual der Projektseite wächst: das angeklickte Vorschaubild
+// (Karte, Disziplin-Seite, «Nächstes Projekt») oder in der Liste das schwebende Bild
+function sourceMedia(el) {
+  if (!el) return null;
+  if (el.matches(".wrow")) return $(`.works__float.is-on [data-for="${CSS.escape(el.dataset.id)}"]`);
+  return $(".media", el);
+}
+
+function navigate(url, from) {
+  if (VT && !reduced) {
+    // Das Keyvisual dieser Seite gibt seinen Namen ab, sonst gäbe es ihn doppelt
+    document.documentElement.classList.remove("vt-in");
+    const m = /projekt\.html/.test(url) && sourceMedia(from);   // nur Projektseiten haben ein Keyvisual als Ziel
+    if (m) m.style.viewTransitionName = "pmedia";
+    lenis?.stop();
+    location.href = url;
+    return;
+  }
   if (!hasGsap || reduced) { location.href = url; return; }
   lenis?.stop();
   gsap.to(cover, { opacity: 1, duration: 0.35, ease: "power2.out", onComplete: () => (location.href = url) });
 }
+
+// Nach einem Übergang (auch zurück aus dem Verlauf): Namen wieder lösen, sonst gälten sie beim nächsten Wechsel doppelt
+addEventListener("pagereveal", (e) => {
+  const clear = () => $$('[style*="view-transition-name"]').forEach((el) => el.style.removeProperty("view-transition-name"));
+  if (e.viewTransition) e.viewTransition.finished.then(clear); else clear();
+});
 
 function initLinks() {
   document.addEventListener("click", (e) => {
@@ -205,7 +231,7 @@ function initLinks() {
     // Interne Seite → mit Übergang
     if (/\.html(\?[^#]*)?(#.*)?$/.test(href) && !/^[a-z]+:/i.test(href)) {
       e.preventDefault();
-      navigate(href);
+      navigate(href, a);
     }
   });
 
@@ -284,7 +310,7 @@ function initSlider() {
   slider.addEventListener("pointerup", () => {
     drag = false;
     slider.classList.remove("is-drag");
-    if (card && moved < 6) navigate(card.dataset.href);
+    if (card && moved < 6) navigate(card.dataset.href, card);
   });
   slider.addEventListener("pointercancel", () => { drag = false; slider.classList.remove("is-drag"); });
 
@@ -665,7 +691,11 @@ function buildProject() {
   cover.hidden = films.length > 0 || !!game || (!keyvisual && gallery.length > 0);
   if (!cover.hidden) {
     cover.classList.toggle("is-full", full.has(keyvisual || images[0]));
-    cover.innerHTML = `<div class="media${mediaClass(p)}">${media(p, W, H, "100vw", { eager: true, play: true, role: "keyvisual" })}</div>`;
+    // render.php liefert ein Foto schon fertig mit (für den Seitenübergang): dann nicht noch einmal einsetzen
+    const src = imageFor(p, "keyvisual") || p.filmThumb;
+    if (!(src && cover.dataset.src === src && !isLoop(src))) {
+      cover.innerHTML = `<div class="media${mediaClass(p)}">${media(p, W, H, "100vw", { eager: true, play: true, role: "keyvisual" })}</div>`;
+    }
   }
 
   // Spiel: direkt spielbar im Hochformat, dazu ein Link fürs Vollbild (v. a. am Handy angenehmer)
@@ -760,19 +790,8 @@ function revealOnEnter(trigger, targets, vars) {
   ScrollTrigger.create({ trigger, start: "top 85%", once: true, onEnter: () => gsap.to(targets, vars) });
 }
 
-// Elemente blenden von unten ein, sobald sie ins Bild scrollen (gemeinsam ankommende gestaffelt)
-function fadeIn(targets, y = 40, vars = {}) {
-  if (!targets.length) return;
-  // Am Handy: kurze Wege und früher starten, damit beim schnellen Wischen nichts leer wirkt
-  if (TOUCH) { y = Math.min(y, 20); vars = { ...vars, duration: 0.7, stagger: 0.05 }; }
-  gsap.set(targets, { opacity: 0, y });
-  ScrollTrigger.batch(targets, {
-    start: TOUCH ? "top 100%" : "top 90%",
-    once: true,
-    onEnter: (b) => gsap.to(b, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out", stagger: 0.1, ...vars }),
-  });
-}
-
+// Bewegung mit Absicht: Pro Seite gibt es einen Auftritt (Intro bzw. Seitenübergang). Beim Scrollen bewegen sich
+// nur noch die grossen Überschriften, der Über-mich-Text und der Name im Footer. Bilder und Textblöcke sind einfach da.
 function initScroll() {
   $$(".split").forEach((el) => {
     const inner = splitLines(el);
@@ -780,14 +799,9 @@ function initScroll() {
     revealOnEnter(el, inner, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.08 });
   });
 
-  fadeIn($$("main .label"), 10, { duration: 0.8, ease: "power3.out" });
-  fadeIn($$(".work__item"), 80, { stagger: 0.12 });
-  fadeIn($$(".works__grid .card"), 60, { stagger: 0.08 });
-  fadeIn($$(".pgallery__item"), 60);
-  fadeIn($$(".services__list > *, .about__grid > *, .form > *, .process__grid > *, .process__specs > *, .pinfo__desc, .pbody__aside, .contact__inner--cta .btn"));
-
-  // Projektseite: Titelbild zoomt beim Scrollen leicht heraus, ausser es ist im CMS auf «Nicht beschneiden» gestellt
-  const coverMedia = $(".pcover:not(.is-full) .media > *");
+  // Projektseite: Titelbild zoomt beim Scrollen leicht heraus, ausser es ist im CMS auf «Nicht beschneiden» gestellt.
+  // Nicht nach einem Seitenübergang: Das Bild ist da gerade erst angekommen und soll nicht nochmals springen.
+  const coverMedia = !document.documentElement.classList.contains("vt-in") && $(".pcover:not(.is-full) .media > *");
   if (coverMedia) {
     gsap.fromTo(coverMedia, { scale: 1.12 }, {
       scale: 1, ease: "none",
@@ -954,6 +968,21 @@ function intro() {
     loader?.remove();
     unlock();
     if (hashTarget) jumpTo(hashTarget);
+    return;
+  }
+
+  // Ankunft mit Seitenübergang: kein Vorhang, das Bild ist schon da. Nur der Titel steigt Buchstabe für Buchstabe auf.
+  if (document.documentElement.classList.contains("vt-in")) {
+    const hChars = $$(".hero__name .c");
+    loader?.remove();
+    if (!hashTarget) {
+      gsap.set(hChars, { yPercent: NAME_HIDDEN });
+      gsap.set(".hero .reveal-up", { yPercent: 120 });
+    }
+    unlock();
+    if (hashTarget) { jumpTo(hashTarget); return; }
+    gsap.to(hChars, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.015, delay: 0.15 });
+    gsap.to(".hero .reveal-up", { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.05, delay: 0.3 });
     return;
   }
 
