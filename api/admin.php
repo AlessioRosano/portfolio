@@ -189,9 +189,14 @@ function cleanData(array $d): array
         'status' => $text($a['status'] ?? '', 80),
     ];
 
+    // Loop bzw. Bild im grossen Namen im Footer: nur eines, das zu einem Projekt gehört
+    $allImages = array_merge([], ...array_map(fn ($p) => $p['images'], $projects));
+    $footerLoop = is_string($d['FOOTER_LOOP'] ?? null) && in_array($d['FOOTER_LOOP'], $allImages, true) ? $d['FOOTER_LOOP'] : '';
+
     return [
         'CONTACT_EMAIL' => $email, 'NAME' => $text($d['NAME'] ?? '', 120), 'CATS' => $cats,
         'IMPRINT_ADDRESS' => $text($d['IMPRINT_ADDRESS'] ?? '', 300),   // Postadresse fürs Impressum (leer = «St.Gallen, Schweiz»)
+        'FOOTER_LOOP' => $footerLoop,
         'DISCIPLINES' => $disciplines, 'PROJECTS' => $projects, 'SOCIAL' => $social, 'ABOUT' => $about,
         'VERSION' => (int) ($d['VERSION'] ?? 0),   // Stand der automatischen Umstellungen
     ];

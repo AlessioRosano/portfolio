@@ -43,6 +43,7 @@ const usesOf = (p, src) => Object.keys(IMAGE_USES).filter((u) => p[u] === src);
 function normalize(d) {
   d.SOCIAL ??= [];
   d.IMPRINT_ADDRESS ??= "";
+  d.FOOTER_LOOP ??= "";
   d.ABOUT = { statement: "", portrait: "", caption: "", specs: [], status: "", ...d.ABOUT };
   d.PROJECTS = d.PROJECTS.map(({ video, ...p }) => ({
     ...blankProject(), ...p,
@@ -624,6 +625,13 @@ function renderDisciplines() {
       </details>`).join("")}`;
 }
 
+// Auswahl für den Loop im Footer-Namen: alle Bilder und Loops aus den Projekten, Loops zuerst
+function footerOptions() {
+  const all = state.PROJECTS.flatMap((p) => p.images.map((src) => ({ src, p })));
+  all.sort((a, b) => isLoop(b.src) - isLoop(a.src));
+  return all.map(({ src, p }) => `<option value="${esc(src)}"${src === state.FOOTER_LOOP ? " selected" : ""}>${esc(p.title)}${p.hidden ? " (Entwurf)" : ""}, ${isLoop(src) ? "Loop" : "Bild"} ${esc(src.split("/").pop())}</option>`).join("");
+}
+
 function renderGeneral() {
   $("[data-general]").innerHTML = `
     <h1>Allgemein</h1>
@@ -636,6 +644,12 @@ function renderGeneral() {
         <label class="field field--4"><span class="mono">Adresse fürs Impressum</span>
           <textarea data-g="IMPRINT_ADDRESS" rows="3" placeholder="Strasse Nr.&#10;PLZ Ort&#10;Schweiz">${esc(state.IMPRINT_ADDRESS)}</textarea>
           <small>Erscheint im Impressum und in der Datenschutzerklärung. Leer = «St.Gallen, Schweiz». In der Schweiz ist für Angebote im Internet eine vollständige Postadresse üblich.</small></label>
+        <label class="field field--4"><span class="mono">Loop im Namen (Footer)</span>
+          <select data-g="FOOTER_LOOP">
+            <option value="">Keiner, Name bleibt weiss</option>
+            ${footerOptions()}
+          </select>
+          <small>Läuft in den Buchstaben des grossen Namens unten auf jeder Seite. Am besten ein bewegter, farbiger Loop; Bilder gehen auch. Am Handy und bei «Bewegung reduzieren» erscheint das Standbild. Bilder aus Entwürfen erscheinen dort nicht.</small></label>
       </div>
     </div>
     <div class="card">

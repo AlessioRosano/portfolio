@@ -83,12 +83,12 @@ function filmEmbed(url) {
 }
 
 // Inhalte aus dem CMS — werden beim Start geladen (siehe Boot)
-let CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, ALL_PROJECTS, IMPRINT_ADDRESS;
+let CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, ALL_PROJECTS, IMPRINT_ADDRESS, FOOTER_LOOP;
 
 async function loadContent() {
   const res = await fetch("api/data.php", { cache: "no-store" });
   if (!res.ok) throw new Error(`Inhalte nicht geladen (${res.status})`);
-  ({ CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, IMPRINT_ADDRESS } = await res.json());
+  ({ CONTACT_EMAIL, NAME, CATS, DISCIPLINES, PROJECTS, SOCIAL, ABOUT, IMAGES, IMPRINT_ADDRESS, FOOTER_LOOP } = await res.json());
   SOCIAL ??= [];
   IMAGES ??= {};
   ABOUT ??= {};
@@ -155,6 +155,66 @@ function buildNames() {
     el.classList.toggle("has-accent", groups.slice(1).some((g) => /[\u0300-\u036f]/.test(g.join("").normalize("NFD"))));
     el.appendChild(inner);
   });
+}
+
+/* ── Footer-Name: ein Loop aus den Arbeiten läuft in den Buchstaben ───────────────────
+   Das Video liegt genau über dem Namen und wird auf die Form der Buchstaben zugeschnitten (CSS clip-path mit einem
+   SVG-Pfad aus Text). Die Lage der Buchstaben misst das Script an den echten HTML-Buchstaben ab, damit beides deckungsgleich ist.
+   Am Handy und bei «Bewegung reduzieren» erscheint das Standbild. Ohne Wahl im CMS bleibt der Name weiss. */
+let nameLoop = null;   // misst die Buchstaben neu (nach Grössenänderung)
+
+function initNameLoop() {
+  const el = $(".footer__name");
+  const src = FOOTER_LOOP || "";
+  // Nur Bilder aus sichtbaren Projekten (ein Entwurf soll nicht im Footer auftauchen)
+  if (!el || !src || !PROJECTS.some((p) => p.images?.includes(src))) return;
+  const still = TOUCH || reduced || !isLoop(src);
+  const NS = "http://www.w3.org/2000/svg";
+  el.insertAdjacentHTML("beforeend", `<svg class="name-clip" aria-hidden="true" focusable="false"><clipPath id="name-clip" clipPathUnits="userSpaceOnUse"></clipPath></svg>`);
+  const clip = $("#name-clip");
+  const fill = still
+    ? Object.assign(document.createElement("img"), { src: isLoop(src) ? loopPoster(src) : src, alt: "", decoding: "async" })
+    : Object.assign(document.createElement("video"), { src, muted: true, defaultMuted: true, loop: true, playsInline: true, preload: "auto" });
+  fill.className = "name-fill";
+  fill.setAttribute("aria-hidden", "true");
+
+  // Lage jedes Buchstabens ohne die Animation (transform): Maske .m plus Abstand der Grundlinie, gemessen an einem Messpunkt
+  nameLoop = () => {
+    const box = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    Object.assign(clip.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontSize: cs.fontSize });
+    clip.replaceChildren(...$$(".c", el).map((c) => {
+      const probe = document.createElement("span");
+      probe.className = "name-probe";
+      c.appendChild(probe);
+      const baseInC = probe.getBoundingClientRect().top - c.getBoundingClientRect().top;
+      c.removeChild(probe);
+      const m = c.parentElement;
+      const mr = m.getBoundingClientRect();
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", (mr.left - box.left).toFixed(2));
+      t.setAttribute("y", (mr.top + parseFloat(getComputedStyle(m).paddingTop) + baseInC - box.top).toFixed(2));
+      t.textContent = c.textContent.toUpperCase();
+      return t;
+    }));
+  };
+  nameLoop();
+
+  // Erst laden, wenn der Footer ins Bild kommt; sichtbar wird das Bild, wenn die Buchstaben gelandet sind
+  let shown = false;
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    el.appendChild(fill);
+    const on = () => el.classList.add("has-fill");
+    if (still) fill.complete ? on() : fill.addEventListener("load", on, { once: true });
+    else { fill.addEventListener("playing", on, { once: true }); fill.play().catch(() => {}); }
+  };
+  if (!("IntersectionObserver" in window)) { show(); return; }
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !shown) setTimeout(show, hasGsap && !reduced ? 900 : 0);
+    else if (!still && shown) e.isIntersecting ? fill.play().catch(() => {}) : fill.pause();
+  }, { threshold: 0.3 }).observe(el);
 }
 
 // Startlage der Buchstaben vor dem Einfliegen: tief genug, dass auch Umlaut-Punkte ganz in der Maske verschwinden
@@ -1102,6 +1162,7 @@ Promise.all([loadContent(), document.fonts.ready]).then(() => {
   buildPersonData();
   fitNames();
   sizeSlider();
+  initNameLoop();
 
   if (!hasGsap) {
     intro();
@@ -1136,6 +1197,7 @@ Promise.all([loadContent(), document.fonts.ready]).then(() => {
     rt = setTimeout(() => {
       fitNames();
       sizeSlider();
+      nameLoop?.();
       if (introDone) ScrollTrigger.refresh();
     }, 150);
   });
