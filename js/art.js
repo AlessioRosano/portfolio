@@ -181,7 +181,7 @@ function artTimeline(W, H, seed = 7) {
     let x = pad;
     while (x < W - pad) {
       const w = Math.min(W - pad - x, 30 + r() * 110);
-      clips += `<rect x="${x}" y="${pv + 44 + t * 30}" width="${w - 3}" height="24" rx="3" fill="${c}"/>`;
+      clips += `<rect x="${x}" y="${pv + 44 + t * 30}" width="${Math.max(0, w - 3)}" height="24" rx="3" fill="${c}"/>`;
       x += w + (r() > 0.7 ? 10 : 0);
     }
   });

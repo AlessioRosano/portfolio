@@ -111,8 +111,11 @@ const loopAttr = (p, role) => {
   return src && isLoop(src) && !reduced ? ` data-loop="${esc(src)}"` : "";
 };
 
-// «04 Projekte» und «, 2023–2026» (Jahre der Projekte)
-const countText = (n) => `${pad(n)} ${n === 1 ? "Projekt" : "Projekte"}`;
+// «4 Projekte» und «, 2023–2026» (Jahre der Projekte)
+const countText = (n) => `${n} ${n === 1 ? "Projekt" : "Projekte"}`;
+
+// Bildlegende wie an einer Ausstellungswand: Disziplin und Jahr
+const captionText = (p) => [CATS[p.cat], p.year].filter(Boolean).join(", ");
 function yearSpan(list) {
   const years = list.map((p) => p.year).filter(Boolean);
   if (!years.length) return "";
@@ -215,14 +218,18 @@ function initLinks() {
 /* ── Hero-Slider (Startseite) ────────────────────────────────── */
 const SLIDER_MQ = matchMedia("(max-width: 760px)");
 SLIDER_MQ.addEventListener("change", () => buildSlider());
-// Projektkarte für Slider und «Zeig mal»: nur das Bild; beim Hover farbig, Titel in der Mitte, Loop läuft an.
+// Projektkarte für Slider und «Zeig mal»: beim Hover farbig, Loop läuft an.
+// Slider: Titel erscheint beim Hover im Bild. «Zeig mal»: Titel und Legende stehen immer darunter.
 // Als Link (<a>) in Rastern, als <div> im Slider (dort entscheidet das Ziehen, ob ein Klick zählt).
 function projectCard(p, { W, H, sizes, link = false, role }) {
-  const open = link ? `<a class="card" href="${projectUrl(p)}" aria-label="${esc(p.title)}"` : `<div class="card" data-href="${projectUrl(p)}"`;
+  const open = link ? `<a class="card card--work" href="${projectUrl(p)}"` : `<div class="card" data-href="${projectUrl(p)}"`;
+  const label = link
+    ? `<div class="card__cap"><h3>${esc(p.title)}</h3><p class="serif">${esc(captionText(p))}</p></div>`
+    : `<div class="card__title" aria-hidden="true">${esc(p.title)}</div>`;
   return `
       ${open} data-cat="${esc(p.cat)}"${loopAttr(p, role)}>
         <div class="media${mediaClass(p)}">${media(p, W, H, sizes, { role })}</div>
-        <div class="card__title" aria-hidden="true">${esc(p.title)}</div>
+        ${label}
       </${link ? "a" : "div"}>`;
 }
 
@@ -319,7 +326,7 @@ function initMenu() {
   // Gleiche Links wie in der Navigation (eine Quelle, keine doppelte Pflege)
   menu.innerHTML = `<nav class="menu__links" aria-label="Menü">${$$(".nav__links a").map((a) =>
     `<a href="${esc(a.getAttribute("href"))}"${a.hasAttribute("aria-current") ? ' aria-current="page"' : ""}>${a.innerHTML}</a>`).join("")}</nav>
-    <p class="menu__foot mono"><span>St.Gallen, CH</span><span data-clock></span></p>`;
+    <p class="menu__foot small"><span>St.Gallen, CH</span><span class="clock" data-clock></span></p>`;
   document.body.appendChild(menu);
 
   const setOpen = (open) => {
@@ -402,16 +409,33 @@ function buildWorks() {
   setMeta(`Zeig mal — ${NAME}`, `Alle Arbeiten von ${NAME}: ${Object.values(CATS).join(", ")}.`, "arbeiten.html");
   $("[data-w-span]").textContent = countText(PROJECTS.length) + yearSpan(PROJECTS);
   $("[data-w-empty]").hidden = PROJECTS.length > 0;
-  grid.innerHTML = PROJECTS.map((p) => projectCard(p, { W: 400, H: 300, sizes: "(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw", link: true, role: "previewWorks" })).join("");
+  // Bilder: Raster in wechselnden Grössen (Lage pro sichtbarer Karte, siehe data-pos im CSS)
+  grid.innerHTML = PROJECTS.map((p) => projectCard(p, { W: 600, H: 450, sizes: "(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 58vw", link: true, role: "previewWorks" })).join("");
   if (TOUCH) playAlways($$(".card[data-loop]", grid));   // am Handy laufen Loops immer, am Desktop beim Hover
+
+  // Liste: nur Titel, Disziplin und Jahr; am Desktop schwebt das Vorschaubild neben dem Mauszeiger mit
+  const list = $("[data-works-list]");
+  list.innerHTML = PROJECTS.map((p) => `
+    <li data-cat="${esc(p.cat)}"><a class="wrow" href="${projectUrl(p)}" data-id="${esc(p.id)}">
+      <span class="wrow__title">${esc(p.title)}</span>
+      <span class="wrow__cat serif">${esc(CATS[p.cat] || "")}</span>
+      <span class="wrow__year small">${esc(p.year)}</span>
+    </a></li>`).join("");
+  initWorksFloat(list);
 
   const cats = [["", "Alle", PROJECTS.length], ...DISCIPLINES.map((d) => [d.cat, CATS[d.cat], PROJECTS.filter((p) => p.cat === d.cat).length])];
   filter.innerHTML = cats.map(([cat, name, n]) =>
-    `<button type="button" data-w-cat="${esc(cat)}" aria-pressed="${cat === ""}">${esc(name)} <span>${pad(n)}</span></button>`).join("");
+    `<button type="button" data-w-cat="${esc(cat)}" aria-pressed="${cat === ""}">${esc(name)}<sup>${n}</sup></button>`).join("");
 
   const apply = (cat) => {
     $$("[data-w-cat]", filter).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wCat === cat)));
-    $$(".card", grid).forEach((c) => c.classList.toggle("is-hidden", !!cat && c.dataset.cat !== cat));
+    let pos = 0;
+    $$(".card", grid).forEach((c) => {
+      const hide = !!cat && c.dataset.cat !== cat;
+      c.classList.toggle("is-hidden", hide);
+      if (!hide) c.dataset.pos = pos++ % 4;
+    });
+    $$("li", list).forEach((li) => (li.hidden = !!cat && li.dataset.cat !== cat));
     $("[data-w-count]").textContent = cat ? `${CATS[cat]}: ${countText(PROJECTS.filter((p) => p.cat === cat).length)}` : "Alle Arbeiten";
     history.replaceState(null, "", cat ? `?d=${encodeURIComponent(cat)}` : location.pathname);
     if (window.ScrollTrigger) ScrollTrigger.refresh();
@@ -422,6 +446,36 @@ function buildWorks() {
   });
   const initial = new URLSearchParams(location.search).get("d");
   apply(CATS[initial] ? initial : "");
+
+  // Ansicht Bilder | Liste, gemerkt für den Besuch
+  const setView = (view) => {
+    $$("[data-w-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wView === view)));
+    grid.hidden = view === "list";
+    list.hidden = view !== "list";
+    store.set("ar-works-view", view);
+    if (window.ScrollTrigger) ScrollTrigger.refresh();
+  };
+  $$("[data-w-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.wView)));
+  setView(store.get("ar-works-view") === "list" ? "list" : "grid");
+}
+
+// Schwebende Vorschau der Liste: ein Bild pro Projekt, das passende wird beim Überfahren sichtbar
+function initWorksFloat(list) {
+  const float = $("[data-works-float]");
+  if (!float || TOUCH || !hasGsap) return;
+  float.innerHTML = PROJECTS.map((p) =>
+    `<div class="media${mediaClass(p)}" data-for="${esc(p.id)}">${media(p, 400, 500, "320px", { role: "previewWorks" })}</div>`).join("");
+  const xTo = gsap.quickTo(float, "x", { duration: 0.6, ease: "power3" });
+  const yTo = gsap.quickTo(float, "y", { duration: 0.6, ease: "power3" });
+  list.addEventListener("pointermove", (e) => { xTo(e.clientX); yTo(e.clientY); });
+  list.addEventListener("pointerover", (e) => {
+    const row = e.target.closest(".wrow");
+    if (!row) return;
+    if (!float.classList.contains("is-on")) { xTo(e.clientX, e.clientX); yTo(e.clientY, e.clientY); }   // erscheint direkt beim Zeiger
+    $$("[data-for]", float).forEach((m) => m.classList.toggle("is-on", m.dataset.for === row.dataset.id));
+    float.classList.add("is-on");
+  });
+  list.addEventListener("pointerleave", () => float.classList.remove("is-on"));
 }
 
 /* ── Wer (Startseite, gepflegt im CMS unter «Wer») ─────────────── */
@@ -493,21 +547,19 @@ function buildSocial() {
 function buildDisciplines() {
   const list = $("[data-services]");
   if (!list) return;
-  list.innerHTML = DISCIPLINES.map((d, i) => {
+  list.innerHTML = DISCIPLINES.map((d) => {
     const ps = PROJECTS.filter((p) => p.cat === d.cat);
     return `
       <a class="svc" href="${disciplineUrl(d.cat)}" data-cursor="Öffnen">
         <div class="svc__head">
-          <span class="mono">${pad(i + 1)}</span>
           <h3>${esc(CATS[d.cat])}</h3>
-          <span class="mono svc__count">${pad(ps.length)} Projekte</span>
+          <span class="serif svc__count">${countText(ps.length)}</span>
           <span class="svc__arrow" aria-hidden="true">→</span>
         </div>
         <div class="svc__body"><div>
           <div class="svc__content">
-            <span></span>
             <p>${esc(d.lead)}</p>
-            <div class="tags mono">${d.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+            <div class="tags small">${d.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
             <div class="svc__thumbs">${ps.slice(0, 2).map((p) => `<div class="media${mediaClass(p)}">${media(p, 400, 500, "120px", { role: "previewHome" })}</div>`).join("")}</div>
           </div>
         </div></div>
@@ -526,15 +578,13 @@ function buildSub() {
 
   setMeta(`${name} — ${NAME}`, d.lead);
   setPageName(name);
-  $("[data-d-loader]").textContent = `AR / ${name.toUpperCase()}`;
-  $("[data-d-route]").textContent = SUB;
-  $$("[data-d-index]").forEach((el) => (el.textContent = `Disziplin ${pad(i + 1)} / ${pad(DISCIPLINES.length)}`));
+  $$("[data-d-index]").forEach((el) => (el.textContent = `Disziplin ${i + 1} von ${DISCIPLINES.length}`));
 
   $("[data-d-lead]").textContent = d.lead;
   $("[data-d-count]").textContent = countText(ps.length) + yearSpan(ps);
   $("[data-d-tags]").innerHTML = d.tags.map((t) => `<span>${esc(t)}</span>`).join("");
   $("[data-d-steps]").innerHTML = d.steps.map(([t, x], n) => `
-    <div class="step"><span class="mono">Schritt ${pad(n + 1)}</span><h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join("");
+    <div class="step"><span class="small">Schritt ${pad(n + 1)}</span><h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join("");
   $("[data-d-specs]").innerHTML = specRows([
     ["Disziplin", esc(name)], ["Tools", esc(d.tools)], ["Projekte", pad(ps.length)],
     ["Kontakt", `<a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)} ↗</a>`],
@@ -543,7 +593,7 @@ function buildSub() {
   const ni = (i + 1) % DISCIPLINES.length;
   const next = $("[data-d-next]");
   next.href = disciplineUrl(DISCIPLINES[ni].cat);
-  $("[data-d-next-label]").textContent = `Nächste Disziplin — ${pad(ni + 1)} / ${pad(DISCIPLINES.length)}`;
+  $("[data-d-next-label]").textContent = "Nächste Disziplin";
   $("[data-d-next-title]").textContent = CATS[DISCIPLINES[ni].cat];
 
   buildWork(ps);
@@ -559,9 +609,8 @@ function buildWork(list) {
       <a class="work__item" href="${projectUrl(p)}" data-pos="${j % 4}" data-cursor="Ansehen"${loopAttr(p, "previewDiscipline")}>
         <div class="work__frame"><div class="media${mediaClass(p)}" style="aspect-ratio:${W} / ${H}">${media(p, W, H, "(max-width: 760px) 100vw, 50vw", { role: "previewDiscipline" })}</div></div>
         <div class="work__meta">
-          <span class="mono">[${pad(j + 1)}]</span>
-          <h3>${esc(p.title)}<em class="serif">${esc(p.role)}</em></h3>
-          <span class="mono">${esc(p.year)}</span>
+          <h3>${esc(p.title)}</h3>
+          <p class="serif">${esc([p.role, p.year].filter(Boolean).join(", "))}</p>
         </div>
       </a>`;
   }).join("");
@@ -595,10 +644,10 @@ function buildProject() {
   const back = $("[data-p-back]");
   back.href = disciplineUrl(p.cat);
   back.textContent = `← ${CATS[p.cat]}`;
-  $("[data-p-count]").textContent = p.hidden ? "Entwurf · nur für dich sichtbar" : `Projekt ${pad(k + 1)} / ${pad(siblings.length)}`;
-  $("[data-p-crumb-loader]").textContent = `${CATS[p.cat]} — ${p.year}`;
+  $("[data-p-count]").textContent = p.hidden ? "Entwurf, nur für dich sichtbar" : `Projekt ${k + 1} von ${siblings.length}`;
+  $("[data-p-crumb-loader]").textContent = captionText(p);
   $("[data-p-role]").textContent = p.role;
-  $("[data-p-meta]").textContent = `${CATS[p.cat]}, ${p.year}`;
+  $("[data-p-meta]").textContent = captionText(p);
 
   // Aufbau: zuoberst die Filme, sonst das Keyvisual. Dann der Text, dann die Galerie.
   // Bilder mit einer Rolle (Titelbild = Vorschau im Slider, Vorschauen, Keyvisual) stehen nicht in der Galerie.
@@ -624,7 +673,7 @@ function buildProject() {
   gameBox.hidden = !game;
   gameBox.innerHTML = game ? `
     <div class="pgame__frame"><iframe src="${esc(game)}" title="${esc(p.title)} (Spiel)" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
-    <a class="mono" href="${esc(game)}" target="_blank" rel="noopener">Im Vollbild spielen ↗</a>` : "";
+    <a class="small" href="${esc(game)}" target="_blank" rel="noopener">Im Vollbild spielen ↗</a>` : "";
 
   // Filme: Player von YouTube/Vimeo direkt eingebettet, datensparsam (nocookie / dnt).
   // Er lädt erst, wenn er ins Bild scrollt.
@@ -643,10 +692,14 @@ function buildProject() {
   $("[data-p-specs]").innerHTML = specRows(specs.filter(([, v]) => v));
 
   // Galerie: Querformat = ganze Breite, Hochformat = halbe Breite, zwei nebeneinander
-  // (im CMS pro Bild wählbar; ältere Projekte ohne Wahl: jedes dritte Bild breit)
+  // (im CMS pro Bild wählbar; ältere Projekte ohne Wahl: jedes dritte Bild breit).
+  // Von zwei Hochformaten nebeneinander rutscht das rechte etwas tiefer: ein ruhiger Rhythmus statt starrer Reihen.
+  let half = 0;
   $("[data-p-gallery]").innerHTML = gallery.map((src, n) => {
       const wide = Array.isArray(p.wide) ? p.wide.includes(src) : n % 3 === 0;
-      return `<figure class="pgallery__item${wide ? " is-wide" : ""}${full.has(src) ? " is-full" : ""}"><div class="media${mediaClass(p)}">${mediaItem(src, `${p.title}, Bild ${n + 1}`, wide ? "100vw" : "(max-width: 760px) 100vw, 50vw", { play: true })}</div></figure>`;
+      half = wide ? 0 : half + 1;
+      const cls = `${wide ? " is-wide" : ""}${half % 2 === 0 && half ? " is-offset" : ""}${full.has(src) ? " is-full" : ""}`;
+      return `<figure class="pgallery__item${cls}"><div class="media${mediaClass(p)}">${mediaItem(src, `${p.title}, Bild ${n + 1}`, wide ? "(max-width: 760px) 100vw, 66vw" : "(max-width: 760px) 100vw, 33vw", { play: true })}</div></figure>`;
     }).join("");
 
   // Nächstes Projekt: innerhalb der Disziplin, sonst das nächste insgesamt
@@ -655,8 +708,9 @@ function buildProject() {
   nextEl.hidden = !next;   // nur möglich, wenn alle anderen Projekte ausgeblendet sind
   if (!next) return;
   nextEl.href = projectUrl(next);
-  $("[data-p-next-label]").textContent = `Nächstes Projekt — ${CATS[next.cat]}`;
+  $("[data-p-next-label]").textContent = "Nächstes Projekt";
   $("[data-p-next-title]").textContent = next.title;
+  $("[data-p-next-media]").innerHTML = `<div class="media${mediaClass(next)}">${media(next, 400, 500, "(max-width: 760px) 34vw, 22vw", { role: "previewDiscipline" })}</div>`;
 }
 
 /* ── Zeilen-Split für Titel ──────────────────────────────────── */
@@ -730,7 +784,7 @@ function initScroll() {
   fadeIn($$(".work__item"), 80, { stagger: 0.12 });
   fadeIn($$(".works__grid .card"), 60, { stagger: 0.08 });
   fadeIn($$(".pgallery__item"), 60);
-  fadeIn($$(".services__list > *, .about__grid > *, .form > *, .process__grid > *, .process__specs > *, .pinfo__grid > *, .contact__inner--cta .btn"));
+  fadeIn($$(".services__list > *, .about__grid > *, .form > *, .process__grid > *, .process__specs > *, .pinfo__desc, .pbody__aside, .contact__inner--cta .btn"));
 
   // Projektseite: Titelbild zoomt beim Scrollen leicht heraus, ausser es ist im CMS auf «Nicht beschneiden» gestellt
   const coverMedia = $(".pcover:not(.is-full) .media > *");
@@ -784,17 +838,6 @@ function initScroll() {
     end: "bottom top",
     onToggle: (s) => { nav.classList.toggle("is-dark", s.isActive); cursor.classList.toggle("is-light", s.isActive); },
   });
-}
-
-/* ── Scroll-Fortschritt ──────────────────────────────────────── */
-function initProgress() {
-  const el = $("[data-progress]");
-  const update = () => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    el.textContent = `${pad(Math.round((scrollY / Math.max(max, 1)) * 100), 3)}%`;
-  };
-  addEventListener("scroll", update, { passive: true });
-  update();
 }
 
 /* ── Cursor ──────────────────────────────────────────────────── */
@@ -939,7 +982,6 @@ function intro() {
   const tl = gsap.timeline({ delay: 0.1 });
   gsap.set(lChars, { yPercent: NAME_HIDDEN });
   tl.to(lChars, { yPercent: 0, duration: fast ? 0.8 : 1.1, ease: "expo.out", stagger: fast ? 0.025 : 0.035 }, 0)
-    .to(".loader__log li", { opacity: 1, duration: 0.01, stagger: D / 6 }, 0.1)
     .to(count, { v: 100, duration: D, ease: "power2.inOut", onUpdate: () => (countEl.textContent = pad(Math.round(count.v), 3)) }, 0.1)
     .to(".loader__bar span", { scaleX: 1, duration: D, ease: "power2.inOut" }, 0.1);
 
@@ -974,7 +1016,6 @@ initTheme();
 initMenu();
 initClock();
 initForm();
-initProgress();
 initLinks();
 
 // Eigene Statistik: Seitenaufruf melden (ohne Cookies, siehe api/stats.php). Herkunft nur von fremden Seiten.

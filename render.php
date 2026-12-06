@@ -43,7 +43,7 @@ function renderPage(string $page, string $html): string
         )) . '</div>';
         $fill['<div class="hero__track" data-track></div>'] = '<div class="hero__track" data-track>' . projectLinks($data, $data['PROJECTS']) . '</div>';
         $fill['<p class="about__statement" data-words data-about-statement></p>'] = '<p class="about__statement" data-words data-about-statement>' . h($data['ABOUT']['statement'] ?? '') . '</p>';
-        $fill['<dl class="specs mono" data-about-specs></dl>'] = '<dl class="specs mono" data-about-specs>' . specs(array_filter((array) ($data['ABOUT']['specs'] ?? []), 'is_array')) . '</dl>';
+        $fill['<dl class="specs small" data-about-specs></dl>'] = '<dl class="specs small" data-about-specs>' . specs(array_filter((array) ($data['ABOUT']['specs'] ?? []), 'is_array')) . '</dl>';
     }
 
     if ($page === 'arbeiten') {
@@ -89,7 +89,7 @@ function renderPage(string $page, string $html): string
         $fill['<p class="pinfo__desc" data-p-desc></p>'] = '<p class="pinfo__desc" data-p-desc>' . linkify((string) ($p['desc'] ?? '')) . '</p>';
         $docs = array_filter((array) ($p['docs'] ?? []), fn ($d) => !empty($d['src']));
         $docLinks = implode('<br />', array_map(fn ($d) => '<a href="' . h($d['src']) . '" target="_blank" rel="noopener">' . h($d['title'] ?: 'PDF ansehen') . ' ↗</a>', $docs));
-        $fill['<dl class="specs mono" data-p-specs></dl>'] = '<dl class="specs mono" data-p-specs>' . specs([
+        $fill['<dl class="specs small" data-p-specs></dl>'] = '<dl class="specs small" data-p-specs>' . specs([
             ['Kunde', $p['client'] ?? ''], ['Disziplin', $label], ['Jahr', $p['year'] ?? ''], ['Rolle', $p['role'] ?? ''], ['Tools', $p['tools'] ?? ''],
         ]) . ($docs ? '<div><dt>' . (count($docs) > 1 ? 'PDFs' : 'PDF') . "</dt><dd>$docLinks</dd></div>" : '') . '</dl>';
     }
