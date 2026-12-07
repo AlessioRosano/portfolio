@@ -444,7 +444,7 @@ function renderEditor() {
           <div><button class="btn btn--sm" type="button" data-film-add>+ Film hinzufügen</button></div>
           <small>Zuoberst auf der Projektseite, in dieser Reihenfolge.</small></div>
         <label class="field field--3"><span class="mono">Spiel</span>
-          <input type="text" data-f="game" value="${esc(p.game)}" placeholder="spiele/ab-in-den-korb/" spellcheck="false" autocapitalize="off" />
+          <input type="text" data-f="game" value="${esc(p.game)}" placeholder="spiele/bring-me/" spellcheck="false" autocapitalize="off" />
           <small>Ordner eines eigenen Spiels unter spiele/ (kommt mit dem Code, nicht übers CMS). Erscheint zuoberst auf der Projektseite, im Hochformat.</small></label>
         <label class="field field--3"><span class="mono">Link</span>
           <input type="url" data-f="link" value="${esc(p.link)}" placeholder="https://…" />

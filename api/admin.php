@@ -115,7 +115,7 @@ function cleanData(array $d): array
         // Spiel: nur ein vorhandener Ordner unter spiele/ (der Code dazu kommt per Deploy, nicht übers CMS)
         $game = trim((string) ($p['game'] ?? ''));
         if ($game !== '' && (!preg_match('#^spiele/[a-z0-9-]+/$#', $game) || !is_file(ROOT . '/' . $game . 'index.html'))) {
-            fail('Spiel: bitte einen vorhandenen Ordner angeben, z. B. spiele/ab-in-den-korb/');
+            fail('Spiel: bitte einen vorhandenen Ordner angeben, z. B. spiele/bring-me/');
         }
         $images = array_values((array) ($p['images'] ?? []));
         foreach ($images as $img) {
