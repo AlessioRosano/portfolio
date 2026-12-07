@@ -232,7 +232,17 @@
     if (opts.disabled) ctx.globalAlpha = 0.45;
     const img = down && IMG.button_gedrueckt ? IMG.button_gedrueckt : IMG.button;
     if (img) {
-      ctx.drawImage(img, x, y + dy, w, h);
+      // Dreiteilig: runde Enden unverzerrt, nur das Mittelstück wird gestreckt.
+      // Nebenaktionen (graue Buttons) erscheinen entsättigt, die Hauptaktion in Farbe.
+      const secondary = ['#777', '#6b7a8f', '#555'].includes(opts.color);
+      if (secondary) ctx.filter = 'saturate(0.15) brightness(1.05)';
+      const capSrc = Math.min(img.naturalHeight * 0.6, img.naturalWidth / 2 - 1);
+      const capDst = Math.min(h * capSrc / img.naturalHeight, w / 2);
+      const midSrc = img.naturalWidth - 2 * capSrc;
+      ctx.drawImage(img, 0, 0, capSrc, img.naturalHeight, x, y + dy, capDst, h);
+      ctx.drawImage(img, capSrc, 0, midSrc, img.naturalHeight, x + capDst, y + dy, w - 2 * capDst, h);
+      ctx.drawImage(img, img.naturalWidth - capSrc, 0, capSrc, img.naturalHeight, x + w - capDst, y + dy, capDst, h);
+      ctx.filter = 'none';
     } else {
       const fill = opts.color || '#e2701b';
       if (!down) {
@@ -758,15 +768,18 @@
       ctx.beginPath(); ctx.moveTo(110, 30); ctx.lineTo(110, 1070); ctx.stroke();
       ctx.restore();
     }
-    text('Einkaufszettel', 420, 95, 64, { align: 'center' });
-    text(lvl.title + ' · ' + lvl.subtitle, 420, 160, 28, { align: 'center', weight: 'normal', color: '#555' });
+    // Mit gezeichnetem Zettel: unter der Ringbindung beginnen und innerhalb der Papierränder bleiben
+    const drawn = !!IMG.liste;
+    const top = drawn ? 55 : 0;
+    text('Einkaufszettel', 420, 95 + top, 64, { align: 'center' });
+    fitText(lvl.title + ' · ' + lvl.subtitle, 420, 160 + top, 28, drawn ? 520 : 700, { align: 'center', weight: 'normal', color: '#555' });
 
-    const rowH = Math.min(100, 720 / lvl.list.length);
+    const rowH = Math.min(100, (drawn ? 680 : 720) / lvl.list.length);
     lvl.list.forEach((item, i) => {
-      const ry = 260 + i * rowH + rowH / 2;
+      const ry = 260 + top + i * rowH + rowH / 2;
       drawProduct(item.id, 200, ry, rowH * 0.95, 0, 1, false);
       text(`${item.qty}×`, 290, ry, 46);
-      fitText(displayName(item.id), 370, ry, 46, 430, { weight: 'normal' });
+      fitText(displayName(item.id), 370, ry, 46, drawn ? 360 : 430, { weight: 'normal' });
     });
     ctx.restore();
   }
@@ -840,6 +853,11 @@
   function drawPlay() {
     const lvl = level();
     drawBackground(lvl);
+    // Gezeichneter Hintergrund: beim Spielen leicht aufhellen, damit die Produkte klar davor stehen (Figure–Ground)
+    if (IMG[`bg_${lvl.id}`]) {
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.38)';
+      ctx.fillRect(0, HUD_H, W, H - HUD_H);
+    }
 
     state.fx.filter((f) => f.type === 'splat').forEach(drawFx);
     state.fx.filter((f) => f.type === 'fly').forEach(drawFx);
@@ -934,12 +952,15 @@
   // Kassenbon: Länge wächst mit dem Inhalt, Schrift skaliert nur, wenn es eng wird.
   const RECEIPT = { x: 90, w: 900, top: 40, bottom: 1580, head: 190, summary: 300, foot: 50 };
   const LINE_H = { item: 82, heading: 74, note: 64 };
+  // Gezeichneter Bon hat eine höhere Abrisskante: unten mehr Platz lassen
+  const receiptFoot = () => (IMG.kassenbon ? 150 : RECEIPT.foot);
 
   function receiptLayout(lines) {
     const natural = lines.reduce((sum, ln) => sum + LINE_H[ln.kind], 0);
-    const maxLines = RECEIPT.bottom - RECEIPT.top - RECEIPT.head - RECEIPT.summary - RECEIPT.foot;
+    const foot = receiptFoot();
+    const maxLines = RECEIPT.bottom - RECEIPT.top - RECEIPT.head - RECEIPT.summary - foot;
     const f = clamp(maxLines / natural, 0.7, 1);
-    const h = RECEIPT.head + natural * f + RECEIPT.summary + RECEIPT.foot;
+    const h = RECEIPT.head + natural * f + RECEIPT.summary + foot;
     const y = Math.max(RECEIPT.top, RECEIPT.bottom - h);
     return { f, h, y };
   }
@@ -977,8 +998,10 @@
     const { f, h, y: baseY } = receiptLayout(lines);
     const slide = easeOutBack(clamp((state.revealT + 1.2) / 0.8, 0, 1));
     const { w } = RECEIPT;
-    const L = 70;
-    const R = w - 70;
+    // Mit gezeichnetem Bon: Abstand zu den gezeichneten Papierrändern
+    const inset = IMG.kassenbon ? 125 : 70;
+    const L = inset;
+    const R = w - inset;
 
     ctx.save();
     ctx.translate(RECEIPT.x, baseY + (1 - slide) * 1700);
