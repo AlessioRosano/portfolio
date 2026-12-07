@@ -230,19 +230,19 @@
     const dy = down ? 6 : 0;
     ctx.save();
     if (opts.disabled) ctx.globalAlpha = 0.45;
-    const img = down && IMG.button_gedrueckt ? IMG.button_gedrueckt : IMG.button;
+    let img = down && IMG.button_gedrueckt ? IMG.button_gedrueckt : IMG.button;
     if (img) {
       // Dreiteilig: runde Enden unverzerrt, nur das Mittelstück wird gestreckt.
       // Nebenaktionen (graue Buttons) erscheinen entsättigt, die Hauptaktion in Farbe.
+      // (Graue Fassung einmal vorberechnet, weil Safari ctx.filter nicht kann.)
       const secondary = ['#777', '#6b7a8f', '#555'].includes(opts.color);
-      if (secondary) ctx.filter = 'saturate(0.15) brightness(1.05)';
+      if (secondary) img = greyVersion(img);
       const capSrc = Math.min(img.naturalHeight * 0.6, img.naturalWidth / 2 - 1);
       const capDst = Math.min(h * capSrc / img.naturalHeight, w / 2);
       const midSrc = img.naturalWidth - 2 * capSrc;
       ctx.drawImage(img, 0, 0, capSrc, img.naturalHeight, x, y + dy, capDst, h);
       ctx.drawImage(img, capSrc, 0, midSrc, img.naturalHeight, x + capDst, y + dy, w - 2 * capDst, h);
       ctx.drawImage(img, img.naturalWidth - capSrc, 0, capSrc, img.naturalHeight, x + w - capDst, y + dy, capDst, h);
-      ctx.filter = 'none';
     } else {
       const fill = opts.color || '#e2701b';
       if (!down) {
@@ -259,6 +259,35 @@
     }
     text(label, x + w / 2, y + h / 2 + dy + 2, opts.size || Math.round(h * 0.36), { align: 'center', color: opts.textColor || '#fff' });
     ctx.restore();
+  }
+
+  // Entsättigte Kopie eines Bildes (für Nebenaktionen), einmal berechnet und gemerkt
+  const greyCache = new Map();
+  function greyVersion(img) {
+    if (greyCache.has(img)) return greyCache.get(img);
+    let out = img;
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, c.width, c.height);
+      const px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const l = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+        // leicht kühles Grau, damit es zur warmen Hauptfarbe kontrastiert
+        px[i] = l * 0.92 + 10; px[i + 1] = l * 0.95 + 10; px[i + 2] = l + 14;
+      }
+      g.putImageData(data, 0, 0);
+      c.naturalWidth = c.width;
+      c.naturalHeight = c.height;
+      out = c;
+    } catch (e) {
+      out = img; // z. B. lokal per Doppelklick geöffnet: dann bleibt der Button farbig
+    }
+    greyCache.set(img, out);
+    return out;
   }
 
   function shade(hex, amt) {
@@ -769,17 +798,27 @@
       ctx.restore();
     }
     // Mit gezeichnetem Zettel: unter der Ringbindung beginnen und innerhalb der Papierränder bleiben
+    // Kopf: Titel klar unter der Ringbindung, Untertitel unter der Kaffeetasse, dann Luft bis zur Liste
     const drawn = !!IMG.liste;
-    const top = drawn ? 55 : 0;
-    text('Einkaufszettel', 420, 95 + top, 64, { align: 'center' });
-    fitText(lvl.title + ' · ' + lvl.subtitle, 420, 160 + top, 28, drawn ? 520 : 700, { align: 'center', weight: 'normal', color: '#555' });
+    const layout = drawn
+      ? { titleY: 182, subY: 246, rowsTop: 320, rowsSpace: 640, subWidth: 560 }
+      : { titleY: 95, subY: 160, rowsTop: 260, rowsSpace: 720, subWidth: 700 };
+    fitText('Einkaufszettel', 420, layout.titleY, 64, 520, { align: 'center' });
+    fitText(lvl.title + ' · ' + lvl.subtitle, 420, layout.subY, 28, layout.subWidth, { align: 'center', weight: 'normal', color: '#555' });
 
-    const rowH = Math.min(100, (drawn ? 680 : 720) / lvl.list.length);
+    const rowH = Math.min(100, layout.rowsSpace / lvl.list.length);
+    // Alle Zeilen in derselben Schriftgrösse: die Grösse, bei der auch der längste Name passt
+    const nameX = 355;
+    const nameMax = drawn ? 405 : 445;
+    let nameSize = 46;
+    ctx.font = `normal ${nameSize}px ${FONT}`;
+    const widest = Math.max(...lvl.list.map((item) => ctx.measureText(displayName(item.id)).width));
+    if (widest > nameMax) nameSize = Math.max(30, Math.floor(nameSize * nameMax / widest));
     lvl.list.forEach((item, i) => {
-      const ry = 260 + top + i * rowH + rowH / 2;
+      const ry = layout.rowsTop + i * rowH + rowH / 2;
       drawProduct(item.id, 200, ry, rowH * 0.95, 0, 1, false);
-      text(`${item.qty}×`, 290, ry, 46);
-      fitText(displayName(item.id), 370, ry, 46, drawn ? 360 : 430, { weight: 'normal' });
+      text(`${item.qty}×`, 280, ry, nameSize);
+      fitText(displayName(item.id), nameX, ry, nameSize, nameMax, { weight: 'normal' });
     });
     ctx.restore();
   }
