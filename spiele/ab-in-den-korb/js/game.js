@@ -18,6 +18,9 @@
   const BASKET_MOUTH_Y = FIG_TOP + 70;
   const TAP_RADIUS = 0.62; // Trefferradius relativ zur Produktgrösse
   const FLY_TIME = 0.45;
+  // Fallende Produkte pulsieren leicht in der Grösse (aus bei «Bewegung reduzieren»)
+  const PULSE_AMOUNT = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.07;
+  const PULSE_SPEED = 5.5; // Bogenmass pro Sekunde, ca. 0.9 Pulse pro Sekunde
   const FLOOR_Y = 1870;
   const PEEK_DURATION = 2.5;
   const PEEK_COST = 30;
@@ -420,6 +423,7 @@
       rot: rand(-0.3, 0.3),
       vr: rand(-0.9, 0.9),
       size: lvl.itemSize,
+      phase: rand(0, Math.PI * 2),
     });
   }
 
@@ -840,7 +844,10 @@
     state.fx.filter((f) => f.type === 'splat').forEach(drawFx);
     state.fx.filter((f) => f.type === 'fly').forEach(drawFx);
     drawFigure();
-    state.items.forEach((it) => drawProduct(it.id, it.x, it.y, it.size, it.rot));
+    state.items.forEach((it) => {
+      const pulse = 1 + PULSE_AMOUNT * Math.sin(state.time * PULSE_SPEED + (it.phase || 0));
+      drawProduct(it.id, it.x, it.y, it.size * pulse, it.rot);
+    });
     state.fx.filter((f) => f.type === 'ripple').forEach(drawFx);
     if (IMG[`fg_${lvl.id}`]) ctx.drawImage(IMG[`fg_${lvl.id}`], 0, 0, W, H);
     state.fx.filter((f) => f.type === 'funke' || f.type === 'spark' || f.type === 'plus').forEach(drawFx);
