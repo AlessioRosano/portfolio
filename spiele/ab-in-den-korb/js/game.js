@@ -407,8 +407,10 @@
   function spawnItem(lvl) {
     if (!state.deck.length) state.deck = buildDeck(lvl);
     const id = state.deck.pop();
-    let x = rand(110, W - 110);
-    for (let tries = 0; tries < 4 && Math.abs(x - state.lastSpawnX) < 180; tries++) x = rand(110, W - 110);
+    const margin = lvl.itemSize * 0.55;
+    const minGap = lvl.itemSize * 1.15;
+    let x = rand(margin, W - margin);
+    for (let tries = 0; tries < 6 && Math.abs(x - state.lastSpawnX) < minGap; tries++) x = rand(margin, W - margin);
     state.lastSpawnX = x;
     state.items.push({
       id,

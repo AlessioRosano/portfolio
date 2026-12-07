@@ -77,7 +77,7 @@ window.GAME_DATA = {
       distractorCopies: 2,
       spawnEvery: 0.9,          // Sekunden zwischen zwei Produkten
       speed: [360, 470],        // Fallgeschwindigkeit px/s
-      itemSize: 150,
+      itemSize: 190,
       timeLimit: null,          // Sekunden oder null
       palette: { sky: ['#fff6df', '#ffe2b0'], floor: '#efc98f', floorLine: '#d9ad6c', accent: '#e2701b', shelf: 'rgba(226,112,27,0.08)' },
       fact: 'Allein beim Zmorge hast du die Wahl zwischen Dutzenden Milch-, Brot- und Konfi-Sorten.',
@@ -98,7 +98,7 @@ window.GAME_DATA = {
       distractorCopies: 3,
       spawnEvery: 0.7,
       speed: [470, 620],
-      itemSize: 140,
+      itemSize: 178,
       timeLimit: null,
       palette: { sky: ['#ffd9b5', '#f2895a'], floor: '#86b562', floorLine: '#6a9a49', accent: '#c2410c', shelf: 'rgba(120,40,10,0.08)' },
       fact: 'Wurst, Saucen, Snacks, Getränke: Für einen Grillabend kommt das halbe Sortiment zusammen.',
@@ -119,7 +119,7 @@ window.GAME_DATA = {
       distractorCopies: 3,
       spawnEvery: 0.55,
       speed: [580, 770],
-      itemSize: 135,
+      itemSize: 170,
       timeLimit: 75,
       palette: { sky: ['#1f3157', '#3d5a8a'], floor: '#e8eef7', floorLine: '#c3cfe0', accent: '#c81e3a', shelf: 'rgba(255,255,255,0.06)' },
       fact: 'Käse, Brot, Beilagen und Dessert: Auch für einen gemütlichen Abend ist die Auswahl riesig.',
