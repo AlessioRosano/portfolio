@@ -1,4 +1,4 @@
-// Ab in den Korb! – Prototyp
+// Bring Me! – Prototyp
 // Logisches Spielfeld 1080 × 1920 px (9:16). Grafiken aus assets/ werden geladen,
 // fehlende Dateien werden durch gezeichnete Platzhalter ersetzt.
 (() => {
@@ -793,11 +793,11 @@
       ctx.save();
       ctx.translate(W / 2, 600);
       ctx.rotate(-0.04);
-      text('Ab in den', 0, -70, 96, { align: 'center' });
-      text('Korb!', 0, 50, 170, { align: 'center', color: '#e2701b' });
+      text('Bring', 0, -70, 110, { align: 'center' });
+      text('Me!', 0, 60, 180, { align: 'center', color: '#e2701b' });
       ctx.restore();
-      text('Merk dir den Zettel. Fang deinen Einkauf.', W / 2, 860, 40, { align: 'center', weight: 'normal' });
     }
+    text('Merk dir den Zettel. Fang deinen Einkauf.', W / 2, 880, 40, { align: 'center', weight: 'normal' });
 
     LEVELS.forEach((lvl, i) => {
       button(`lvl${i}`, 200, 1010 + i * 190, 680, 150, `${i + 1} · ${lvl.title}`, () => showList(i), { color: lvl.palette.accent });
