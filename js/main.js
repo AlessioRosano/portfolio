@@ -5,6 +5,8 @@
    ========================================================================== */
 
 /* ── Helpers ($, $$, pad, esc, isLoop, loopPoster, stillOf, projectIds: js/utils.js) ── */
+// Kleiner Pfeil für Links nach aussen. Als SVG statt «↗»: Das Zeichen zeigen iPhones sonst als Emoji.
+const ARROW_OUT = '<svg class="arr" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 8 8 2M3 2h5v5"/></svg>';
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Handy/Tablet: natives Scrollen mit Schwung statt Smooth-Scroll, leichtere Animationen
 const TOUCH = matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -624,7 +626,7 @@ function buildSocial() {
   const links = SOCIAL.filter((s) => s.label && s.url);
   $$("[data-social]").forEach((el) => {
     el.insertAdjacentHTML("beforeend", links.map((s) =>
-      `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} ↗</a>`).join(""));
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)} ${ARROW_OUT}</a>`).join(""));
     el.hidden = !links.length;
   });
 }
@@ -684,7 +686,7 @@ function buildSub() {
     <div class="step"><span class="small">Schritt ${pad(n + 1)}</span><h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join("");
   $("[data-d-specs]").innerHTML = specRows([
     ["Disziplin", esc(name)], ["Tools", esc(d.tools)], ["Projekte", pad(ps.length)],
-    ["Kontakt", `<a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)} ↗</a>`],
+    ["Kontakt", `<a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)} ${ARROW_OUT}</a>`],
   ]);
 
   const ni = (i + 1) % DISCIPLINES.length;
@@ -774,7 +776,7 @@ function buildProject() {
   gameBox.hidden = !game;
   gameBox.innerHTML = game ? `
     <div class="pgame__frame"><iframe src="${esc(game)}" title="${esc(p.title)} (Spiel)" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
-    <a class="small" href="${esc(game)}" target="_blank" rel="noopener">Im Vollbild spielen ↗</a>` : "";
+    <a class="small" href="${esc(game)}" target="_blank" rel="noopener">Im Vollbild spielen ${ARROW_OUT}</a>` : "";
 
   // Filme: Player von YouTube/Vimeo direkt eingebettet, datensparsam (nocookie / dnt).
   // Er lädt erst, wenn er ins Bild scrollt.
@@ -785,11 +787,11 @@ function buildProject() {
 
   $("[data-p-desc]").innerHTML = linkify(p.desc);
   const specs = [["Kunde", esc(p.client)], ["Disziplin", esc(CATS[p.cat])], ["Jahr", esc(p.year)], ["Rolle", esc(p.role)], ["Tools", esc(p.tools)]];
-  if (p.link) specs.push(["Link", `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a>`]);
+  if (p.link) specs.push(["Link", `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ${ARROW_OUT}</a>`]);
   // PDFs (Plakate, Broschüren …): öffnen im neuen Tab, im Browser-eigenen Betrachter
   const docs = (p.docs || []).filter((d) => d?.src);
   if (docs.length) specs.push([docs.length > 1 ? "PDFs" : "PDF", docs.map((d) =>
-    `<a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.title || "PDF ansehen")} ↗</a>`).join("<br />")]);
+    `<a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.title || "PDF ansehen")} ${ARROW_OUT}</a>`).join("<br />")]);
   $("[data-p-specs]").innerHTML = specRows(specs.filter(([, v]) => v));
 
   // Galerie: Querformat = ganze Breite, Hochformat = halbe Breite, zwei nebeneinander

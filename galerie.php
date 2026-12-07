@@ -75,6 +75,7 @@ header('Referrer-Policy: same-origin');
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
   <style>
+    .arr { display: inline-block; width: 0.62em; height: 0.62em; margin-left: 0.15em; vertical-align: 0.02em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; }
     :root {
       --bx: #ff6600;
     }
@@ -226,7 +227,7 @@ header('Referrer-Policy: same-origin');
         <?php if ($f['kind'] === 'pdf'): ?>
         <a class="item__media item__media--pdf" href="<?= $h($url($f['name'])) ?>" target="_blank" rel="noopener" aria-label="<?= $h($f['name']) ?> ansehen (PDF, neuer Tab)">
           <span class="item__pdf">PDF</span>
-          <span class="item__play mono">Ansehen ↗</span>
+          <span class="item__play mono">Ansehen <svg class="arr" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 8 8 2M3 2h5v5"/></svg></span>
         </a>
         <?php else: ?>
         <button class="item__media" type="button" data-open="<?= array_search($f, $media, true) ?>" aria-label="<?= $h($f['name']) ?> gross ansehen">
@@ -273,6 +274,6 @@ header('Referrer-Policy: same-origin');
 <?php endif; ?>
   </main>
 
-  <footer class="mono"><span>© <?= date('Y') ?> Alessio Rosano · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></span><a href="index.html">Website ↗</a></footer>
+  <footer class="mono"><span>© <?= date('Y') ?> Alessio Rosano · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></span><a href="index.html">Website <svg class="arr" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 8 8 2M3 2h5v5"/></svg></a></footer>
 </body>
 </html>

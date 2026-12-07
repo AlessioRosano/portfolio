@@ -174,6 +174,7 @@ Die Secrets (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR`, `ADMIN_PAS
 30. **Ein Raster für alles:** Die Seite hatte zwar 12 Spalten, aber nicht überall. Das Overlay zeigte andere Abstände als die Layouts, und Impressum, Disziplinen, Liste und Formular hatten eigene Aufteilungen. Jetzt gibt es ein Raster mit zwei festen Werten, und alles fluchtet auf dieselben Kanten. Sieht man kaum, spürt man aber.
 31. **Mehr Bild:** Bis hier trug vor allem die Schrift die Seite. Jetzt füllt beim Überfahren einer Disziplin ein Bild daraus die ganze Zeile statt nur Orange, und auf der Projektseite unterbricht ein Bild über die ganze Breite die Galerie. Ort und Uhrzeit sind aus der Navigation raus, die braucht dort niemand.
 32. **Bild in der Schrift:** Im Footer-Namen läuft jetzt ein Loop aus meinen Arbeiten, nur innerhalb der Buchstaben. Ein einziger grosser Moment am Ende jeder Seite.
+33. **Pfeile statt Emojis:** Das Zeichen «↗» hinter Links nach aussen zeigten iPhones als buntes Emoji. Jetzt sind diese Pfeile und «Nach oben» kleine, gezeichnete Pfeile (SVG), die überall gleich aussehen und die Farbe des Textes übernehmen.
 
 ---
 

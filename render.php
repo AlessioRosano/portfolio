@@ -89,7 +89,7 @@ function renderPage(string $page, string $html): string
         if ($cover = coverFigure($p)) $fill['<figure class="pcover" data-p-cover hidden></figure>'] = $cover;
         $fill['<p class="pinfo__desc" data-p-desc></p>'] = '<p class="pinfo__desc" data-p-desc>' . linkify((string) ($p['desc'] ?? '')) . '</p>';
         $docs = array_filter((array) ($p['docs'] ?? []), fn ($d) => !empty($d['src']));
-        $docLinks = implode('<br />', array_map(fn ($d) => '<a href="' . h($d['src']) . '" target="_blank" rel="noopener">' . h($d['title'] ?: 'PDF ansehen') . ' ↗</a>', $docs));
+        $docLinks = implode('<br />', array_map(fn ($d) => '<a href="' . h($d['src']) . '" target="_blank" rel="noopener">' . h($d['title'] ?: 'PDF ansehen') . ' <svg class="arr" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 8 8 2M3 2h5v5"/></svg></a>', $docs));
         $fill['<dl class="specs small" data-p-specs></dl>'] = '<dl class="specs small" data-p-specs>' . specs([
             ['Kunde', $p['client'] ?? ''], ['Disziplin', $label], ['Jahr', $p['year'] ?? ''], ['Rolle', $p['role'] ?? ''], ['Tools', $p['tools'] ?? ''],
         ]) . ($docs ? '<div><dt>' . (count($docs) > 1 ? 'PDFs' : 'PDF') . "</dt><dd>$docLinks</dd></div>" : '') . '</dl>';

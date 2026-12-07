@@ -94,6 +94,8 @@ h1, h2, h3, .title, .contact__title { text-wrap: balance; }
 p, dd, li { text-wrap: pretty; }
 .muted { opacity: 0.55; }
 .mask { overflow: hidden; }
+/* Kleiner Pfeil für Links nach aussen (SVG statt «↗», das iPhones als Emoji zeigen) */
+.arr { display: inline-block; width: 0.62em; height: 0.62em; margin-left: 0.15em; vertical-align: 0.02em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; }
 .label { margin: 0 0 1.5rem; }
 @media (max-width: 640px) { .hide-sm { display: none !important; } }
 
