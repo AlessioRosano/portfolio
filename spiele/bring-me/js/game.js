@@ -84,8 +84,6 @@
       ['start', 'assets/hintergruende/start.png'],
       ['figur_normal', 'assets/spielfigur/figur_normal.png'],
       ['figur_fangen', 'assets/spielfigur/figur_fangen.png'],
-      ['figur_links', 'assets/spielfigur/figur_links.png'],
-      ['figur_rechts', 'assets/spielfigur/figur_rechts.png'],
       ['liste', 'assets/ui/liste.png'],
       ['kassenbon', 'assets/ui/kassenbon.png'],
       ['button', 'assets/ui/button.png'],
@@ -147,7 +145,7 @@
     scene: 'loading',
     levelIndex: 0,
     time: 0,
-    fig: { x: W / 2, targetX: W / 2, vx: 0, squash: 0 },
+    fig: { x: BASKET_X, squash: 0 },
     items: [],
     fx: [],
     basket: {},
@@ -331,8 +329,6 @@
       timeLeft: lvl.timeLimit || null,
       closedByTime: false,
     });
-    state.fig.x = BASKET_X;
-    state.fig.vx = 0;
     state.fig.squash = 0;
   }
 
@@ -726,24 +722,19 @@
     }
   }
 
-  // ---------------------------------------------------------------- drawing: figure
+  // ---------------------------------------------------------------- drawing: Korb (staucht sich kurz, wenn ein Produkt landet)
   function drawFigure() {
     const fig = state.fig;
     const s = fig.squash;
-    const tilt = clamp(fig.vx / 4000, -0.18, 0.18);
     ctx.save();
     ctx.translate(fig.x, FIG_BOTTOM);
-    ctx.rotate(tilt);
     ctx.scale(1 + 0.1 * s, 1 - 0.12 * s);
 
     // Schatten
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath(); ctx.ellipse(0, 0, 130, 16, 0, 0, Math.PI * 2); ctx.fill();
 
-    let img = IMG.figur_normal;
-    if (s > 0.3 && IMG.figur_fangen) img = IMG.figur_fangen;
-    else if (fig.vx < -400 && IMG.figur_links) img = IMG.figur_links;
-    else if (fig.vx > 400 && IMG.figur_rechts) img = IMG.figur_rechts;
+    const img = s > 0.3 && IMG.figur_fangen ? IMG.figur_fangen : IMG.figur_normal;
 
     if (img) {
       ctx.drawImage(img, -FIG_W / 2, -FIG_H, FIG_W, FIG_H);
