@@ -215,6 +215,16 @@ function isAdmin(): bool
     return true;
 }
 
+// Zugang «nur ansehen» (für Dozierende): sieht das CMS, kann aber nichts ändern.
+// Bewusst getrennt von isAdmin(): Diese Sitzung öffnet keine Kunden-Galerien und keine Entwürfe auf der Website.
+function isViewer(): bool
+{
+    startSession();
+    if (empty($_SESSION['viewer']) || time() - ($_SESSION['seen'] ?? 0) > SESSION_IDLE) return false;
+    $_SESSION['seen'] = time();
+    return true;
+}
+
 function requireAdmin(): void
 {
     if (!isAdmin()) fail('Nicht angemeldet', 401);

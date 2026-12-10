@@ -13,6 +13,13 @@ let dirty = false;
 let current = 0;                 // Index des gewählten Projekts
 let filter = "";
 let csrf = "";
+let viewer = false;              // Zugang «nur ansehen»: alles sichtbar, Speichern aus (der Server lehnt Änderungen ohnehin ab)
+
+function setViewer(on) {
+  viewer = !!on;
+  document.body.classList.toggle("is-viewer", viewer);
+  $("[data-viewer]").hidden = !viewer;
+}
 
 /* ── Server ──────────────────────────────────────────────────── */
 async function api(action, body) {
@@ -56,6 +63,8 @@ function normalize(d) {
 }
 
 function markDirty() {
+  // Einmal sagen, dass Ausprobieren erlaubt ist, aber nichts bleibt
+  if (viewer) { if (!markDirty.told) toast("Nur zum Anschauen: Du kannst alles ausprobieren, gespeichert wird nichts."); markDirty.told = true; return; }
   dirty = true;
   updateStatus();
 }
@@ -71,7 +80,9 @@ $("[data-login-form]").addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = e.target.password;
   try {
-    ({ csrf } = await api("login", { password: input.value }));
+    const s = await api("login", { password: input.value });
+    csrf = s.csrf;
+    setViewer(s.viewer);
     input.value = "";
     $("[data-login]").hidden = true;
     await start();
@@ -90,6 +101,7 @@ $("[data-logout]").addEventListener("click", async () => {
 
 /* ── Speichern ───────────────────────────────────────────────── */
 async function save() {
+  if (viewer) { toast("Nur zum Anschauen: Mit diesem Zugang lässt sich nichts speichern."); return; }
   try {
     await api("save", state);
     dirty = false;
@@ -1390,7 +1402,7 @@ api("session")
     csrf = s.csrf;
     chunkSize = s.chunk;
     if (!s.configured) showLogin("Auf dem Server ist noch kein Passwort eingerichtet.");
-    else if (s.admin) start();
+    else if (s.admin) { setViewer(s.viewer); start(); }
     else showLogin();
   })
   .catch((e) => showLogin(e.message));

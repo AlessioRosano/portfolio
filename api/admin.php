@@ -16,8 +16,10 @@ if ($isPost) checkCsrf();
 
 switch ($action) {
     case 'session':
+        $viewer = !isAdmin() && isViewer();
         respond([
-            'admin' => isAdmin(),
+            'admin' => isAdmin() || $viewer,
+            'viewer' => $viewer,
             'csrf' => csrfToken(),
             'configured' => !empty(config()['admin_password_hash']),
             'chunk' => max(256 * 1024, min(8 << 20, uploadLimit() - 64 * 1024)),
@@ -28,16 +30,22 @@ switch ($action) {
         $hash = config()['admin_password_hash'] ?? '';
         if ($hash === '') fail('Auf dem Server ist noch kein Passwort eingerichtet (api/config.local.php).', 500);
         guardAttempts('admin');
-        if (!password_verify((string) (jsonBody()['password'] ?? ''), $hash)) {
+        // Zwei Passwörter: meines (alles) und eines nur zum Anschauen (Dozierende)
+        $password = (string) (jsonBody()['password'] ?? '');
+        $viewerHash = config()['viewer_password_hash'] ?? '';
+        $role = password_verify($password, $hash) ? 'admin'
+            : ($viewerHash !== '' && password_verify($password, $viewerHash) ? 'viewer' : '');
+        if ($role === '') {
             failedAttempts('admin', true);
             usleep(400000);
             fail('Falsches Passwort', 401);
         }
         clearAttempts('admin');
         session_regenerate_id(true);
-        $_SESSION['admin'] = true;
+        $_SESSION['admin'] = $role === 'admin';
+        $_SESSION['viewer'] = $role === 'viewer';
         $_SESSION['seen'] = time();
-        respond(['admin' => true, 'csrf' => csrfToken()]);
+        respond(['admin' => true, 'viewer' => $role === 'viewer', 'csrf' => csrfToken()]);
 
     case 'logout':
         $_SESSION = [];
@@ -45,7 +53,19 @@ switch ($action) {
         respond(['admin' => false]);
 }
 
-requireAdmin();
+// Zugang «nur ansehen»: darf lesen, aber nichts speichern, hochladen oder löschen (alles davon läuft per POST)
+// und kein Backup herunterladen. Kunden-Galerien sieht er nur ohne Namen, Passwörter und Dateien.
+$viewer = !isAdmin() && isViewer();
+if (!$viewer) requireAdmin();
+if ($viewer && ($isPost || $action === 'export')) fail('Nur zum Anschauen: Mit diesem Zugang lässt sich nichts ändern.', 403);
+// Galerie-Namen verbergen: «Galerie 1», «Galerie 2» … in fester Reihenfolge
+function viewerGalleryNames(): array
+{
+    $names = [];
+    foreach (array_keys(galleries()) as $i => $slug) $names[$slug] = 'Galerie ' . ($i + 1);
+    return $names;
+}
+
 // Lesen geht per GET, jede Änderung nur per POST (mit CSRF-Token, siehe oben)
 if (!$isPost && !in_array($action, ['data', 'export', 'galleries', 'media', 'stats'], true)) fail('POST erwartet', 405);
 
@@ -245,6 +265,12 @@ switch ($action) {
         foreach ($all as $slug => $info) $totals[] = ['slug' => $slug, 'title' => $info['title'] ?? $slug] + ($g['totals'][$slug] ?? ['views' => 0, 'files' => 0, 'zips' => 0]);
         usort($totals, fn ($a, $b) => ($b['views'] + $b['files'] + $b['zips']) <=> ($a['views'] + $a['files'] + $a['zips']));
         $log = array_map(fn ($e) => $e + ['title' => $all[$e['g']]['title'] ?? $e['g']], array_slice($g['log'] ?? [], 0, 40));
+        if ($viewer) {
+            $names = viewerGalleryNames();
+            foreach ($totals as &$t) $t = ['slug' => $names[$t['slug']] ?? 'Galerie', 'title' => $names[$t['slug']] ?? 'Galerie'] + $t;
+            unset($t);
+            $log = array_map(fn ($e) => ['g' => $names[$e['g']] ?? 'Galerie', 'title' => $names[$e['g']] ?? 'Galerie'] + $e, $log);
+        }
         respond(['visits' => visitStats(30), 'galleries' => $totals, 'downloads' => $log, 'storage' => storageStats()]);
 
     case 'media':
@@ -282,7 +308,14 @@ switch ($action) {
     /* ── Galerien ────────────────────────────────────────────── */
     case 'galleries':
         $list = [];
-        foreach (galleries() as $slug => $g) $list[] = $g + ['slug' => $slug, 'files' => galleryFiles($slug), 'expired' => galleryExpired($g)];
+        $names = $viewer ? viewerGalleryNames() : [];
+        foreach (galleries() as $slug => $g) {
+            $list[] = $viewer
+                // Nur der Aufbau: kein Kundenname, kein Passwort, keine Dateien
+                ? ['slug' => strtolower(str_replace(' ', '-', $names[$slug])), 'title' => $names[$slug], 'date' => $g['date'] ?? '', 'password' => '', 'expires' => $g['expires'] ?? '',
+                   'created' => $g['created'] ?? '', 'files' => [], 'expired' => galleryExpired($g)]
+                : $g + ['slug' => $slug, 'files' => galleryFiles($slug), 'expired' => galleryExpired($g)];
+        }
         usort($list, fn ($a, $b) => strcmp($b['created'], $a['created']));
         respond($list);
 

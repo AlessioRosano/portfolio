@@ -7,6 +7,7 @@
 #   FTP_PASSWORD     FTP-Passwort
 #   ADMIN_PASSWORD   Passwort fürs CMS unter /admin
 # Optional:
+#   VIEWER_PASSWORD  zweites CMS-Passwort, nur zum Anschauen (für Dozierende)
 #   FTP_DIR          Zielordner auf dem Server, z. B. /web/ (Standard: ./)
 
 name: Deploy zu Infomaniak
@@ -34,10 +35,12 @@ jobs:
       - name: CMS-Passwort einrichten
         env:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          VIEWER_PASSWORD: ${{ secrets.VIEWER_PASSWORD }}
         run: |
           if [ -z "$ADMIN_PASSWORD" ]; then echo "::error::Secret ADMIN_PASSWORD fehlt"; exit 1; fi
-          php -r '$hash = password_hash(getenv("ADMIN_PASSWORD"), PASSWORD_DEFAULT);
-            file_put_contents("api/config.local.php", "<?php\nreturn [\"admin_password_hash\" => " . var_export($hash, true) . "];\n");'
+          php -r '$c = ["admin_password_hash" => password_hash(getenv("ADMIN_PASSWORD"), PASSWORD_DEFAULT)];
+            if ((string) getenv("VIEWER_PASSWORD") !== "") $c["viewer_password_hash"] = password_hash(getenv("VIEWER_PASSWORD"), PASSWORD_DEFAULT);
+            file_put_contents("api/config.local.php", "<?php\nreturn " . var_export($c, true) . ";\n");'
 
       - name: Per FTP hochladen
         uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
