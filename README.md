@@ -121,7 +121,7 @@ Google führt JavaScript aus, die meisten KI-Crawler (ChatGPT, Claude, Perplexit
 
 Die Sicherheit beruht nicht darauf, dass der Code geheim ist. Darum ist das Repository öffentlich.
 
-- **Zugang:** keine Zugangsdaten in Git, auf dem Server nur ein Hash des CMS-Passworts. Nach 5 Fehlversuchen ist 15 Minuten Pause. Sichere Session-Cookies und ein CSRF-Token bei jeder Änderung.
+- **Zugang:** keine Zugangsdaten in Git, auf dem Server nur ein Hash des CMS-Passworts. Nach 5 Fehlversuchen ist 15 Minuten Pause. Sichere Session-Cookies und ein CSRF-Token bei jeder Änderung. Nach 2 Stunden ohne Aktivität meldet das CMS ab; wer dann wieder anmeldet, verliert nichts Ungespeichertes. Abmelden löscht auch das Cookie. Vorschaubilder von Filmen holt der Server nur über https.
 - **Zugang zum Anschauen:** Ein zweites Passwort öffnet das CMS nur zum Anschauen, damit meine Dozierenden sehen, wie es aufgebaut ist. Alles ist sichtbar und lässt sich ausprobieren, gespeichert wird aber nichts: Der Server lehnt mit diesem Zugang jede Änderung, jeden Upload und das Backup ab, nicht nur die Oberfläche. Kunden-Galerien erscheinen nur als «Galerie 1», «Galerie 2» ohne Namen, Passwort und Bilder. Auch dieses Passwort liegt nur als GitHub-Secret (`VIEWER_PASSWORD`) vor, auf dem Server nur als Hash.
 - **Uploads:** Geprüft wird der echte Dateiinhalt, nicht die Endung. SVG und HTML sind nie erlaubt. PDFs müssen wirklich PDFs sein (Dateiart und die Kennung `%PDF-` am Anfang), sonst lehnt der Server sie ab. Für PDFs gilt eine eigene CSP ohne Einbett-Verbot, sonst zeigt Chrome sie nicht an. Getestet habe ich das mit einem echten Apache, weil ein Fehler in der `.htaccess` die ganze Seite lahmlegt. Ausgeliefert wird mit fester Dateiart, `nosniff` und einer Sandbox-CSP.
 - **Inhalte:** nur `https://`-Links und eigene Bildpfade, alle Texte werden escaped. Ausgeblendete Projekte filtert der Server heraus, bevor etwas öffentlich wird (Website, Sitemap, `llms.txt`), und die Rohdatei `content/data.json` ist von aussen gesperrt.
@@ -177,6 +177,7 @@ Die Secrets (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR`, `ADMIN_PAS
 32. **Bild in der Schrift:** Im Footer-Namen läuft jetzt ein Loop aus meinen Arbeiten, nur innerhalb der Buchstaben. Ein einziger grosser Moment am Ende jeder Seite.
 33. **Pfeile statt Emojis:** Das Zeichen «↗» hinter Links nach aussen zeigten iPhones als buntes Emoji. Jetzt sind diese Pfeile und «Nach oben» kleine, gezeichnete Pfeile (SVG), die überall gleich aussehen und die Farbe des Textes übernehmen.
 34. **CMS zum Anschauen:** Meine Dozierenden wollten sehen, wie das Backend aufgebaut ist. Mein Passwort weitergeben kam nicht in Frage. Darum gibt es jetzt ein zweites Passwort, das alles zeigt und nichts ändern kann. Die Kunden-Galerien bleiben dabei anonym, die gehören nicht mir allein.
+35. **Sicherheits-Check:** Die ganze Seite einmal mit einer Checkliste für PHP-Websites durchgegangen (Login, CSRF, Uploads, Ausgaben, Header, Git-Historie, Deploy) und live geprüft, ob gesperrte Dateien wirklich gesperrt sind. Gefunden habe ich nur Kleinigkeiten: Die Sitzung lief 8 Stunden statt 2, Abmelden liess das Cookie liegen, und der Server hätte beim Holen von Film-Vorschaubildern auch Weiterleitungen auf andere Protokolle gefolgt.
 
 ---
 

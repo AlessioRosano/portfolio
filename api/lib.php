@@ -36,7 +36,7 @@ const MEDIA_PATH = '#^content/(img/[a-z0-9-]+\.(jpg|png|webp|gif)|video/[a-z0-9-
 const DOC_PATH = '#^content/docs/[a-z0-9-]+\.pdf$#';
 const MAX_DOC_BYTES = 40 * 1024 * 1024;
 const MAX_GALLERY_BYTES = 8 * 1024 * 1024 * 1024;
-const SESSION_IDLE = 8 * 3600;
+const SESSION_IDLE = 2 * 3600;   // nach 2 Stunden ohne Aktivität abgemeldet (jeder Klick im CMS verlängert)
 
 // Grösstes Upload-Stück, das der Server annimmt (php.ini: upload_max_filesize / post_max_size)
 function uploadLimit(): int
@@ -353,11 +353,14 @@ function httpGet(string $url): ?string
 {
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'Mozilla/5.0 (Portfolio)']);
+        // Nur https, auch bei Weiterleitungen: Der Server holt so nie etwas aus dem eigenen Netz oder über andere Protokolle
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 8,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (Portfolio)']);
         $body = curl_exec($ch);
         $ok = curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
         return $ok && is_string($body) ? $body : null;
     }
+    if (!str_starts_with($url, 'https://')) return null;
     $body = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'user_agent' => 'Mozilla/5.0 (Portfolio)']]));
     return $body === false ? null : $body;
 }

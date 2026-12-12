@@ -48,7 +48,10 @@ switch ($action) {
         respond(['admin' => true, 'viewer' => $role === 'viewer', 'csrf' => csrfToken()]);
 
     case 'logout':
+        // Sitzung ganz beenden: Daten auf dem Server und das Cookie im Browser
         $_SESSION = [];
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => $p['samesite']]);
         session_destroy();
         respond(['admin' => false]);
 }

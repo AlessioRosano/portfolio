@@ -85,7 +85,9 @@ $("[data-login-form]").addEventListener("submit", async (e) => {
     setViewer(s.viewer);
     input.value = "";
     $("[data-login]").hidden = true;
-    await start();
+    // Abgemeldet während der Arbeit (Sitzung abgelaufen): Ungespeichertes bleibt, nur nochmals speichern
+    if (state && dirty) toast("Wieder angemeldet. Deine Änderungen sind noch da, bitte nochmals speichern.");
+    else await start();
   } catch (err) {
     $("[data-login-error]").textContent = err.message;
     input.select();
